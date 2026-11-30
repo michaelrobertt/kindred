@@ -8,9 +8,11 @@
 
   <h1>KINDRED</h1>
 
-  ![Catálogo de campeões do KINDRED com busca, maestria e ícones oficiais](docs/screenshot-champions.png)
+## 🎬 Tour rápido
 
-<p align="center"><sub>Campeões: coleção completa, busca e maestria. Captura de demonstração.</sub></p>
+![Tour animado pelas nove telas do KINDRED](docs/kindred-tour.gif)
+
+<sub>Quinze segundos pelas nove telas do app — da sessão ao pick/ban. Nomes de amigos desfocados por privacidade.</sub>
 
   <p><strong>Seu companheiro local para League of Legends.</strong><br />
   Sua conta, sua seleção e seu perfil em uma janela só.<br />
@@ -53,12 +55,6 @@ Abra o jogo, abra o KINDRED e pronto: ele reconhece a sessão local, mostra em q
 - 🏆 **Seus campeões e suas partidas.** Coleção completa, maestria e as últimas partidas sem abrir o cliente.
 - 🤝 **Amigos organizados.** Veja a lista e remova quem quiser, com confirmação antes de qualquer ação em lote.
 - 🔒 **Privacidade de verdade.** Base local cifrada, bloqueio automático e nenhum dado saindo do computador.
-
-## 🎬 Tour rápido
-
-![Tour animado pelas nove telas do KINDRED](docs/kindred-tour.gif)
-
-<sub>Quinze segundos pelas nove telas do app — da sessão ao pick/ban. Nomes de amigos desfocados por privacidade.</sub>
 
 <a id="recursos"></a>
 ## 🚀 Recursos
