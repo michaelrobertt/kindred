@@ -8,6 +8,10 @@
 
   <h1>KINDRED</h1>
 
+  ![Catálogo de campeões do KINDRED com busca, maestria e ícones oficiais](docs/screenshot-champions.png)
+
+<p align="center"><sub>Campeões: coleção completa, busca e maestria. Captura de demonstração.</sub></p>
+
   <p><strong>Seu companheiro local para League of Legends.</strong><br />
   Sua conta, sua seleção e seu perfil em uma janela só.<br />
   Sem nuvem. Sem telemetria. Sem plugins no jogo.</p>
@@ -97,10 +101,6 @@ O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, 
 - Filtros para achar rápido quem você joga mais.
 - Histórico recente com resultado, KDA, modo e duração.
 - Tudo lido da sua conta local; nenhuma chave de API da Riot é necessária.
-
-![Catálogo de campeões do KINDRED com busca, maestria e ícones oficiais](docs/screenshot-champions.png)
-
-<p align="center"><sub>Campeões: coleção completa, busca e maestria. Captura de demonstração.</sub></p>
 
 ### 🎨 Perfil, emblemas e amigos
 
