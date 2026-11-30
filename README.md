@@ -54,6 +54,12 @@ Abra o jogo, abra o KINDRED e pronto: ele reconhece a sessão local, mostra em q
 - 🤝 **Amigos organizados.** Veja a lista e remova quem quiser, com confirmação antes de qualquer ação em lote.
 - 🔒 **Privacidade de verdade.** Base local cifrada, bloqueio automático e nenhum dado saindo do computador.
 
+## 🎬 Tour rápido
+
+![Tour animado pelas nove telas do KINDRED](docs/kindred-tour.gif)
+
+<sub>Quinze segundos pelas nove telas do app — da sessão ao pick/ban. Nomes de amigos desfocados por privacidade.</sub>
+
 <a id="recursos"></a>
 ## 🚀 Recursos
 
@@ -82,6 +88,8 @@ Pensado para quem tem mais de uma conta e não quer procurar senha em lugar nenh
 
 Remover uma conta do KINDRED **não apaga a conta na Riot**. O dado sensível é removido apenas deste computador, depois de uma confirmação clara.
 
+![Tela de contas com usuário, senha mascarada e ações de login](docs/screenshot-accounts.png)
+
 ### ⚔️ Automação de seleção
 
 A automação é **opt-in** e começa desligada. Quando você ativa, o KINDRED só age quando a LCU permite: no ready check, se o aceite estiver ligado, ou no seu turno de pick/ban.
@@ -94,6 +102,8 @@ A automação é **opt-in** e começa desligada. Quando você ativa, o KINDRED s
 - 📝 **Log local** das decisões e erros, sem registrar token da LCU.
 
 O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, teste em uma seleção normal: a confirmação em uma seleção real ainda não foi medida em todos os cenários, e a LCU pode recusar uma ação.
+
+![Automação de seleção com prioridades de pick e ban por rota](docs/screenshot-automation.png)
 
 ### 🏆 Campeões e partidas
 
@@ -109,6 +119,10 @@ O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, 
 - Monte até **três espaços de emblema**, inclusive com o mesmo token repetido.
 - Veja a lista de amigos com Riot ID e presença.
 - Remova um amigo ou faça uma limpeza completa — sempre com confirmação.
+
+![Perfil com identidade, emblemas e nível de desafio](docs/screenshot-profile.png)
+
+![Lista de amigos com presença, busca e remoção](docs/screenshot-friends.png)
 
 ### 🧰 Ferramentas
 
