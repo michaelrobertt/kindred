@@ -13,7 +13,9 @@ use zeroize::Zeroizing;
 use crate::error::{Error, Result};
 use crate::lcu::lockfile::Lockfile;
 
-const MAX_BODY: u64 = 2 * 1024 * 1024;
+// O catálogo local de desafios passa de 4 MB; 12 MB cobre esse payload
+// sem aceitar respostas ilimitadas.
+const MAX_BODY: u64 = 12 * 1024 * 1024;
 
 pub struct LcuClient {
     base: String,

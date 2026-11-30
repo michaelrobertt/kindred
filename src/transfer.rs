@@ -83,7 +83,7 @@ impl ExportEnvelope {
         }
         for account in &self.accounts {
             if account.email.trim().is_empty() || account.label.trim().is_empty() {
-                return Err(Error::Import("conta sem label ou email"));
+                return Err(Error::Import("conta sem rótulo ou usuário"));
             }
         }
         Ok(())

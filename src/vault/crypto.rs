@@ -182,7 +182,7 @@ mod tests {
     /// para a implementação de referência do Argon2), em 2026-11-30:
     /// Argon2id v19, senha "riftvault-cross-check", salt 00..0f,
     /// m=16384 KiB, t=1, p=1, saída de 32 bytes. Confirma que a KDF do
-    /// cofre não é apenas auto-consistente.
+    /// base local não é apenas auto-consistente.
     #[test]
     fn argon2id_matches_reference_implementation() {
         let kdf = KdfHeader {
@@ -222,10 +222,8 @@ mod tests {
     /// padronizado, não apenas uma rotina de ida e volta própria.
     #[test]
     fn xchacha20_poly1305_matches_ietf_known_answer() {
-        let key = hex::decode(
-            "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
-        )
-        .unwrap();
+        let key = hex::decode("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
+            .unwrap();
         let nonce = hex::decode("404142434445464748494a4b4c4d4e4f5051525354555657").unwrap();
         let aad = hex::decode("50515253c0c1c2c3c4c5c6c7").unwrap();
         let plaintext = hex::decode("4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e").unwrap();

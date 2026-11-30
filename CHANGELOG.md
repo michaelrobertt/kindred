@@ -2,9 +2,68 @@
 
 Todas as mudanças relevantes deste projeto são registradas aqui. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.2.0] — 2026-11-30
+
+Primeira versão com a identidade **KINDRED**: dashboard compacto inspirado em ferramentas de companion, contas por usuário Riot, automação de pick/ban e emblemas de desafio.
+
+### Adicionado
+
+#### Interface
+
+- Rebrand completo para KINDRED, com sidebar vertical, tema escuro de alto contraste e acento lima.
+- Nove áreas: Visão geral, Campeões, Partidas, Contas, Perfil, Amigos, Automação, Ferramentas e Ajustes.
+- Busca global, atalhos `/` e `Esc`, menu de excedentes e layout responsivo a partir de 1100 px.
+- Textos revisados para português direto, sem jargão de produto ou fantasia; caminhos de armazenamento ficam em Ajustes.
+- Assets oficiais do League (173 ícones de campeão, ranks, tokens de desafio, splash de Kindred) embarcados localmente.
+
+#### Contas
+
+- Cadastro por **usuário Riot + senha**, com rótulo, servidor, tags e notas. O campo interno `email` foi mantido apenas por compatibilidade do formato salvo.
+- Ação **Copiar usuário** ao lado de **Copiar senha**, ambas com limpeza automática do clipboard.
+- Validação de usuário sem espaços, duplicidade sem diferenciar maiúsculas e persistência de metadados na criação.
+- Sincronização por identidade da LCU, detalhe com proveniência, edição, remoção e relatório de login.
+
+#### Automação
+
+- Aceite automático de partida, opt-in e com trava mestre.
+- Pick e ban por prioridade de rota, com campeões de fallback, preenchimento de autofill e modo **hover** ou **Pick + confirmar**.
+- Ações de champ select via LCU: PATCH do campeão e POST de confirmação somente quando o modo escolhido exige.
+- Estado da seleção ao vivo com fase, campeão, ação, turno e timer; log local da automação.
+
+#### Perfil, amigos e desafios
+
+- Troca de ícone, fundo e banner com catálogo visual e estado de posse.
+- Emblemas de desafio com três slots, catálogo de 353 tokens e suporte a **tokens repetidos**, preservando ordem e preferências existentes.
+- Seleção de nível de desafio (`IRON` a `CHALLENGER`, além de `NONE`).
+- Lista de amigos com presença, nota local e remoção individual ou em lote.
+
+#### Dados e empacotamento
+
+- Leitura do catálogo real de desafios (payload de ~4 MB) com limite de resposta elevado para 12 MB.
+- Na primeira abertura, dados da versão anterior são copiados uma vez para `%LOCALAPPDATA%\KINDRED Data`, fora da pasta de instalação; desinstalar não apaga contas.
+- Instalador NSIS por usuário, portátil ZIP e `SHA256SUMS.txt` gerados por `scripts/build-release.ps1`.
+- Janela única com instância única, sem console visível, ícone próprio e atalho no Menu Iniciar/área de trabalho.
+
+### Verificado
+
+- `cargo test`: **65 testes unitários + 1 teste de integração**, 0 falhas.
+- `node --check ui/app.js`: passa.
+- E2E isolado: criação de perfil local, desbloqueio, navegação pelas nove áreas sem erro de JavaScript, criação/edição de conta, cópia de usuário, emblemas repetidos, automação e Ajustes.
+- Fluxo de senha mestra: adicionar senha, bloquear, reabrir com a senha correta e confirmar o retorno ao app.
+- Leitura real da LCU: 173 campeões canônicos, 232 amigos, catálogo de desafios com 353 tokens.
+
+### Limitações
+
+- Automação de pick/ban **não foi confirmada dentro de uma seleção de campeões real**; a validação foi de interface e de estado. Hover é o padrão.
+- O RSO continua experimental e não foi medido com captcha ou 2FA.
+- A troca de banner/crest pode ser recusada pela LCU; o erro é exibido.
+- Instalador sem assinatura Authenticode; SmartScreen pode avisar.
+- Sem auto-update, telemetria ou sincronização entre máquinas.
+
+[0.2.0]: https://github.com/michaelrobertt/kindred/releases/tag/v0.2.0
 ## [0.1.0] — 2026-11-30
 
-Primeira versão pública: app desktop Tauri 2 para Windows 10/11 x64, com cofre cifrado, painel ao vivo da LCU e identidade visual do perfil.
+Primeira versão pública: app desktop Tauri 2 para Windows 10/11 x64, com base local cifrada, painel ao vivo da LCU e identidade visual do perfil.
 
 ### Adicionado
 
@@ -20,13 +79,13 @@ Primeira versão pública: app desktop Tauri 2 para Windows 10/11 x64, com cofre
 - Ferramentas: aceitar ready check, status personalizado, abrir Riot/League, sair e automação opt-in.
 - Preferências: auto-lock, limpeza de clipboard, confirmação de login, fallback de clipboard, pasta de dados e lock imediato.
 
-#### Cofre e segurança
+#### Base local e segurança
 
 - Envelope versionado com Argon2id e XChaCha20-Poly1305; nonce e salt aleatórios, header em AAD.
 - Modo sem senha mestra com chave de 32 bytes protegida por DPAPI; payload sempre cifrado.
 - Senha mestra opcional: adicionar, trocar e remover, com re-cifra e backup.
 - Escrita atômica, backups rotativos, ACL restrita ao usuário, zeroize em tipos sensíveis e auto-lock.
-- Clipboard limpo após timeout e ao bloquear/fechar, somente se o conteúdo ainda for o segredo do RiftVault.
+- Clipboard limpo após timeout e ao bloquear/fechar, somente se o conteúdo ainda for o segredo do app.
 - CSP restritiva, sem script inline, sem CDN e sem assets remotos.
 - Teste de integração que varre o binário por marcadores óbvios de segredo.
 
@@ -48,7 +107,7 @@ Primeira versão pública: app desktop Tauri 2 para Windows 10/11 x64, com cofre
 
 #### Empacotamento
 
-- Instalador Inno Setup por usuário em `%LOCALAPPDATA%\Programs\RiftVault`, x64, com **um** atalho na área de trabalho, Menu Iniciar e desinstalador.
+- Instalador Inno Setup por usuário, x64, com **um** atalho na área de trabalho, Menu Iniciar e desinstalador.
 - ZIP portátil com app desktop, CLI, README e LICENSE.
 - `SHA256SUMS.txt` gerado e verificado pelo script de release.
 - CI Windows com fmt, clippy, testes, check do frontend e clippy/test do shell Tauri.
@@ -72,4 +131,4 @@ Primeira versão pública: app desktop Tauri 2 para Windows 10/11 x64, com cofre
 - Sem benchmark de 100+ contas, sem auditoria externa e sem auto-update.
 - Automação pode contrariar os Termos da Riot; uso por conta e risco.
 
-[0.1.0]: https://github.com/michaelrobertt/riftvault/releases/tag/v0.1.0
+[0.1.0]: https://github.com/michaelrobertt/kindred/releases/tag/v0.1.0

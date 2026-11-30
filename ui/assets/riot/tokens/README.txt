@@ -1,0 +1,1 @@
+Challenge token placeholders from CommunityDragon (Riot Games assets). Tier art for challenge group 100000. Used as graceful fallback when live token art is unavailable.

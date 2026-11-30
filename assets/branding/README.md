@@ -1,24 +1,17 @@
-# Identidade visual do RiftVault
+# Identidade visual do KINDRED
 
-O símbolo é um cofre circular original: aro verde, três raios e cubo central sobre um
-quadrado escuro arredondado. Não usa arte, logotipo ou fonte da Riot Games.
+O símbolo é um **K** monolítico: haste branca e diagonais lima sobre um quadrado escuro arredondado. É original e não usa arte, logotipo ou fonte da Riot Games.
 
 | Arquivo | Uso |
 |---|---|
-| `riftvault-icon.svg` | fonte vetorial, 1024 × 1024 |
-| `riftvault-icon.png` | PNG 1024 × 1024 |
-| `riftvault-icon-256.png` | PNG 256 × 256, usado na documentação |
-| `riftvault-icon.ico` | 16, 24, 32, 48, 64, 128 e 256 px; executável e instalador |
+| `ui/assets/branding/kindred-mark.svg` | marca usada na interface, no boot e nos avatares padrão |
+| `ui/assets/branding/champion-silhouette.svg` | silhueta neutra quando a LCU não fornece o campeão |
+| `src-tauri/icons/icon.ico` | executável e instalador (16–256 px) |
+| `src-tauri/icons/icon.png` | fonte 512 × 512 usada pelo bundler |
+| `src-tauri/icons/*.png` | tamanhos exigidos pelo bundle Tauri/Windows Store |
 
-Cores planejadas para a GUI (a implementação anterior usava estes tokens; **não há `src/gui/` no workspace atual**): fundo `#0D1117`/`#171D24`, aro `#3FB950`, aro interno `#2E8B3D`, texto `#E6EDF3`, borda `#29313A`.
+Paleta: fundo `#07080a`, superfície `#0e1013`, texto `#f4f6f8`, lima `#c8ff3d`, violeta `#8b5cf6`.
 
-Regenerar o PNG e o ICO (requer Pillow):
+Os ícones são versionados prontos em `src-tauri/icons/`; não há script de geração no repositório. Ao trocar a marca, mantenha o SVG e o PNG 512 × 512 sincronizados e regenere o ICO com `npx tauri icon <png>`.
 
-```powershell
-python scripts/generate-app-icon.py
-```
-
-O SVG é a fonte visual; mantenha-o sincronizado com o desenho do script. O ícone de
-interface e o pacote de 44 ícones lineares ficam em `assets/icons/` e foram gerados com a
-skill [generate-icons](https://github.com/sergiobanhos/generate-icons), licença MIT; os
-desenhos produzidos pertencem ao RiftVault.
+Os ícones lineares da interface ficam em `ui/assets/icons/` e foram gerados com a skill [generate-icons](https://github.com/sergiobanhos/generate-icons), licença MIT.

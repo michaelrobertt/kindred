@@ -1,4 +1,4 @@
-# Contribuindo — RiftVault
+# Contribuindo — KINDRED
 
 Obrigado pelo interesse. Este projeto é um app desktop Tauri 2 para Windows 10/11 x64, com núcleo Rust e interface HTML/CSS/ESM sem bundler.
 
@@ -11,7 +11,7 @@ Antes de contribuir, leia [README.md](README.md), [SECURITY.md](SECURITY.md) e [
 - Visual Studio Build Tools com “Desenvolvimento para desktop com C++” e Windows SDK.
 - Node.js 20+ (apenas para `node --check` e CLI opcional do Tauri).
 - WebView2 Runtime (presente no Windows atualizado).
-- Inno Setup 6.3+ ou 7 para gerar o instalador (opcional para desenvolvimento).
+- NSIS é baixado/gerenciado pelo Tauri ao gerar o instalador; não é preciso instalar Inno Setup.
 
 Com o MSVC carregado:
 
@@ -23,13 +23,13 @@ Com o MSVC carregado:
 
 ```powershell
 cargo fmt --all --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --locked
 node --check ui/app.js
 
 # Shell Tauri
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml --locked
 cargo build --manifest-path src-tauri/Cargo.toml
 
 # Release completo (testes + ZIP + instalador + hashes)
@@ -42,11 +42,10 @@ O app de desenvolvimento usa `src-tauri/target/debug/riftvault-desktop.exe`. A U
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/` | Núcleo: cofre, modelo, LCU, login, transferência, CLI |
+| `src/` | Núcleo: armazenamento local, modelo, LCU, automação, login, transferência, CLI |
 | `src-tauri/` | Janela Tauri, comandos IPC, configuração e CSP |
 | `ui/` | HTML/CSS/ESM da interface, sem framework e sem bundler |
 | `assets/` | Marca e ícones |
-| `installer/` | Script Inno Setup (um atalho na área de trabalho) |
 | `scripts/` | Build/verificação de release |
 | `docs/` | Design, funcionalidades e screenshot |
 | `tests/` | Integração, incluindo ausência de marcadores de segredo no binário |
@@ -54,11 +53,11 @@ O app de desenvolvimento usa `src-tauri/target/debug/riftvault-desktop.exe`. A U
 ## Regras de código
 
 - Não introduza telemetria, CDN, fonte remota, auto-update, analytics ou chamadas de rede fora de `127.0.0.1`.
-- Não logue senhas, tokens, lockfile, PUUID, Riot ID completo ou conteúdo do cofre.
+- Não logue senhas, tokens, lockfile, PUUID, Riot ID completo ou conteúdo do armazenamento local.
 - A senha só cruza o IPC para autenticar/criar/editar; nunca volte a senha ao frontend depois de gravada.
 - Todo valor controlado pelo usuário injetado em `innerHTML` passa por `esc()`; erros de modal usam `textContent`.
 - Mantenha a CSP restritiva; não adicione script inline.
-- Não altere o `AppId` do instalador nem crie um segundo atalho na área de trabalho.
+- Não altere o identificador do bundle nem crie um segundo atalho na área de trabalho.
 - Não apresente itens não possuídos como aplicados: mostre o erro da LCU.
 - Preserve a semântica de “desconhecido/desatualizado”; não substitua campo ausente por zero.
 
@@ -73,9 +72,9 @@ O app de desenvolvimento usa `src-tauri/target/debug/riftvault-desktop.exe`. A U
 ## Áreas abertas
 
 - Testes reais de RSO, captcha/2FA e DPI 150%/200%.
-- Catálogo visual de crest/emblema e mapeamento de challenge preferences (não medido).
+- Catálogo visual de crest/emblema (a seleção atual preserva o crest existente).
 - Mais testes de UI Tauri e de escrita cosmética com itens não possuídos.
 - Melhorias de acessibilidade e virtualização.
 - CI de release com assinatura Authenticode (hoje ausente).
 
-Não abra PR com credenciais reais, cofre real, screenshots com Riot ID completo ou tokens de lockfile.
+Não abra PR com credenciais reais, dados reais de conta, screenshots com Riot ID completo ou tokens de lockfile.

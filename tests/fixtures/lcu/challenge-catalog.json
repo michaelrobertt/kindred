@@ -1,0 +1,6 @@
+{
+    "101": {"id": 101, "level": "GOLD", "name": "Desafio Alpha"},
+    "202": {"id": 202, "level": "PLATINUM", "name": "Desafio Beta"},
+    "303": {"id": 303, "level": "NONE", "name": "Desafio Oculto"},
+    "404": {"id": 404, "level": "SILVER", "name": ""}
+}

@@ -1,8 +1,8 @@
 {
-  "name": "@riftvault/icons",
+  "name": "@kindred/icons",
   "version": "0.1.0",
   "private": true,
-  "description": "Icon library generated with generate-icons (riftvault-line style).",
+  "description": "Icon library generated with generate-icons (kindred-line style).",
   "sideEffects": [
     "*.css"
   ],

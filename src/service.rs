@@ -60,8 +60,8 @@ pub fn add_account(
 ) -> Result<Uuid> {
     let label = label.trim();
     let email = email.trim();
-    if email.is_empty() || email.len() > 320 || !email.contains('@') {
-        return Err(Error::Invalid("email inválido"));
+    if !valid_login(email) {
+        return Err(Error::Invalid("usuário Riot inválido"));
     }
     if password.is_empty() {
         return Err(Error::Invalid("senha vazia"));
@@ -71,7 +71,7 @@ pub fn add_account(
         .iter()
         .any(|a| a.email.eq_ignore_ascii_case(email))
     {
-        return Err(Error::Invalid("já existe uma conta com este email"));
+        return Err(Error::Invalid("já existe uma conta com este usuário"));
     }
     let account = Account::new(
         email.to_owned(),
@@ -96,8 +96,8 @@ pub fn update_account(
     let idx = find_index(session.accounts()?, selector)?;
     let new_email = email.map(str::trim).filter(|value| !value.is_empty());
     if let Some(value) = new_email {
-        if value.len() > 320 || !value.contains('@') {
-            return Err(Error::Invalid("email inválido"));
+        if !valid_login(value) {
+            return Err(Error::Invalid("usuário Riot inválido"));
         }
         if session
             .accounts()?
@@ -105,7 +105,7 @@ pub fn update_account(
             .enumerate()
             .any(|(index, account)| index != idx && account.email.eq_ignore_ascii_case(value))
         {
-            return Err(Error::Invalid("já existe uma conta com este email"));
+            return Err(Error::Invalid("já existe uma conta com este usuário"));
         }
     }
     let label = label.map(str::trim).filter(|value| !value.is_empty());
@@ -235,6 +235,12 @@ pub fn launch_league() -> Result<()> {
     Ok(())
 }
 
+fn valid_login(login: &str) -> bool {
+    !login.is_empty()
+        && login.len() <= 320
+        && !login.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
 pub fn mask_email(email: &str) -> String {
     if let Some((local, domain)) = email.split_once('@') {
         let first = local.chars().next().unwrap_or('*');
@@ -334,6 +340,20 @@ mod tests {
         assert_eq!(account.server.as_ref().unwrap().value, "BR");
         assert_eq!(account.notes, "nota");
         assert_eq!(account.tags, vec!["smurf"]);
+    }
+
+    #[test]
+    fn accepts_riot_username_login() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("vault.json");
+        let mut session = VaultSession::new(path);
+        session.create("senha forte").unwrap();
+        let id = add_account(&mut session, "Principal", "Hunter01", "segredo").unwrap();
+        let account = find_account(session.accounts().unwrap(), &id.to_string()).unwrap();
+        assert_eq!(account.email, "Hunter01");
+        assert_eq!(mask_email("Hunter01"), "H***");
+        assert!(add_account(&mut session, "Duplicada", "hunter01", "outra").is_err());
+        assert!(add_account(&mut session, "Inválida", "com espaço", "outra").is_err());
     }
 
     #[test]

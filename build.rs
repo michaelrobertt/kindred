@@ -8,9 +8,12 @@ fn main() {
             return;
         }
         let mut res = winres::WindowsResource::new();
-        res.set_icon("assets/branding/riftvault-icon.ico");
-        res.set("ProductName", "RiftVault");
-        res.set("FileDescription", "RiftVault - gerenciador local de contas");
+        res.set_icon("src-tauri/icons/icon.ico");
+        res.set("ProductName", "KINDRED");
+        res.set(
+            "FileDescription",
+            "KINDRED - companion local para League of Legends",
+        );
         res.set("LegalCopyright", "MIT");
         if let Err(error) = res.compile() {
             panic!("falha ao incorporar o ícone do executável: {error}");

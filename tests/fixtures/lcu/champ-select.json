@@ -1,0 +1,75 @@
+{
+    "actions": [
+        [
+            {
+                "actorCellId": 2,
+                "championId": 1,
+                "completed": true,
+                "id": 10,
+                "isAllyAction": true,
+                "isInProgress": false,
+                "pickTurn": 1,
+                "type": "ban"
+            },
+            {
+                "actorCellId": 3,
+                "championId": 157,
+                "completed": true,
+                "id": 11,
+                "isAllyAction": true,
+                "isInProgress": false,
+                "pickTurn": 2,
+                "type": "ban"
+            }
+        ],
+        [
+            {
+                "actorCellId": 2,
+                "championId": 64,
+                "completed": false,
+                "id": 12,
+                "isAllyAction": true,
+                "isInProgress": true,
+                "pickTurn": 4,
+                "type": "pick"
+            },
+            {
+                "actorCellId": 3,
+                "championId": 0,
+                "completed": false,
+                "id": 13,
+                "isAllyAction": true,
+                "isInProgress": false,
+                "pickTurn": 5,
+                "type": "pick"
+            }
+        ]
+    ],
+    "bans": {
+        "myTeamBans": [1, 157],
+        "numBans": 10,
+        "theirTeamBans": [3, 0]
+    },
+    "localPlayerCellId": 2,
+    "myTeam": [
+        {"assignedPosition": "top", "cellId": 0, "championId": 0, "summonerId": 0},
+        {"assignedPosition": "jungle", "cellId": 1, "championId": 121, "summonerId": 0},
+        {"assignedPosition": "middle", "cellId": 2, "championId": 64, "summonerId": 0},
+        {"assignedPosition": "bottom", "cellId": 3, "championId": 0, "summonerId": 0},
+        {"assignedPosition": "utility", "cellId": 4, "championId": 0, "summonerId": 0}
+    ],
+    "theirTeam": [
+        {"assignedPosition": "top", "cellId": 5, "championId": 0, "summonerId": 0},
+        {"assignedPosition": "jungle", "cellId": 6, "championId": 0, "summonerId": 0},
+        {"assignedPosition": "middle", "cellId": 7, "championId": 0, "summonerId": 0},
+        {"assignedPosition": "bottom", "cellId": 8, "championId": 0, "summonerId": 0},
+        {"assignedPosition": "utility", "cellId": 9, "championId": 0, "summonerId": 0}
+    ],
+    "timer": {
+        "adjustedTimeLeftInPhase": 17000,
+        "internalNowInEpochMs": 0,
+        "isInfinite": false,
+        "phase": "BAN_PICK",
+        "totalTimeInPhase": 30000
+    }
+}

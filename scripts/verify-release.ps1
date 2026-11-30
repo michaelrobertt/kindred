@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Verifies the RiftVault release artifacts in a dist directory.
+    Verifies the KINDRED release artifacts in a dist directory.
 .DESCRIPTION
     Checks that the portable zip has exactly the expected root files, that
     both executables are x64 PE files, that SHA256SUMS.txt lists only the
@@ -37,8 +37,8 @@ $versionMatch = [regex]::Match($packageSection.Groups["body"].Value, '(?m)^versi
 if (-not $versionMatch.Success) { throw "Could not read the package version from Cargo.toml" }
 $Version = $versionMatch.Groups[1].Value
 
-$portableName = "RiftVault-$Version-portable.zip"
-$setupName = "RiftVault-Setup-$Version.exe"
+$portableName = "KINDRED-$Version-portable.zip"
+$setupName = "KINDRED-Setup-$Version.exe"
 $portablePath = Join-Path $dist $portableName
 $setupPath = Join-Path $dist $setupName
 $checksumPath = Join-Path $dist "SHA256SUMS.txt"
@@ -58,11 +58,11 @@ if ($setupExists -and (Get-Item -LiteralPath $setupPath).Length -le 0) {
     throw "Installer is empty: $setupPath"
 }
 
-$staleSetups = @(Get-ChildItem -LiteralPath $dist -Filter "RiftVault-Setup-*.exe" -File | Where-Object { $_.Name -ne $setupName })
+$staleSetups = @(Get-ChildItem -LiteralPath $dist -Filter "KINDRED-Setup-*.exe" -File | Where-Object { $_.Name -ne $setupName })
 if ($staleSetups.Count -gt 0) {
     throw ("Unexpected installer(s) in dist: " + (($staleSetups | ForEach-Object { $_.Name }) -join ", "))
 }
-$stalePortables = @(Get-ChildItem -LiteralPath $dist -Filter "RiftVault-*-portable.zip" -File | Where-Object { $_.Name -ne $portableName })
+$stalePortables = @(Get-ChildItem -LiteralPath $dist -Filter "KINDRED-*-portable.zip" -File | Where-Object { $_.Name -ne $portableName })
 if ($stalePortables.Count -gt 0) {
     throw ("Unexpected portable package(s) in dist: " + (($stalePortables | ForEach-Object { $_.Name }) -join ", "))
 }
@@ -85,7 +85,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::OpenRead($portablePath)
 try {
     $entries = @($archive.Entries)
-    $expectedEntries = @("riftvault-desktop.exe", "riftvault.exe", "README.md", "LICENSE")
+    $expectedEntries = @("riftvault-desktop.exe", "riftvault.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md")
     $entryMap = @{}
     foreach ($entry in $entries) {
         if ([string]::IsNullOrWhiteSpace($entry.Name)) {
@@ -192,7 +192,7 @@ Write-Host "Release verification passed."
 Write-Host "  Version:   $Version"
 Write-Host "  Portable:  $portablePath"
 if ($setupExists) {
-    Write-Host "  Installer: $setupPath (Inno Setup bootstrap is 32-bit by design; the installed binaries are x64)"
+    Write-Host "  Installer: $setupPath (NSIS; installed binaries are x64)"
 } else {
     Write-Warning "Installer is absent; portable package and checksums were verified."
 }

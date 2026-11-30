@@ -1,31 +1,31 @@
-# Modelo de ameaças — RiftVault 0.1.0
+# Modelo de ameaças — KINDRED 0.2.0
 
-> **Status:** modelo da versão 0.1.0 implementada, não de uma fase futura. Onde a mitigação não existe, ela está marcada como residual.
-> **Escopo:** app desktop Windows 10/11 x64, local, open-source, sem telemetria; cofre de credenciais Riot, sync LCU, login automatizado, import/export e escrita cosmética.
+> **Status:** modelo da versão 0.2.0 implementada, não de uma fase futura. Onde a mitigação não existe, ela está marcada como residual.
+> **Escopo:** app desktop Windows 10/11 x64, local, open-source, sem telemetria; base local de credenciais Riot, sync LCU, login automatizado, automação de pick/ban, import/export e escrita cosmética.
 > **Fora do escopo de defesa:** SO comprometido, administrador malicioso/SYSTEM, keylogger, malware no mesmo usuário, captura de tela externa e comprometimento da Riot. Isso é residual, não “resolvido”.
 
 ## 1. Ativos
 
 | Ativo | Onde vive | Impacto |
 |---|---|---|
-| E-mail/senha Riot | Cofre cifrado; memória durante o login | Acesso à conta e reutilização de senha |
-| Senha mestra | Memória; nunca persistida | Abre todas as contas do cofre |
-| Chave do cofre | Memória; DPAPI quando não há senha mestra | Abre o payload |
-| Blob DPAPI | Disco, ao lado do cofre | Outro usuário Windows não abre; malware do mesmo usuário pode |
+| Usuário/senha Riot | Base local cifrada; memória durante o login | Acesso à conta e reutilização de senha |
+| Senha mestra | Memória; nunca persistida | Abre todas as contas da base local |
+| Chave da base local | Memória; DPAPI quando não há senha mestra | Abre o payload |
+| Blob DPAPI | Disco, ao lado da base local | Outro usuário Windows não abre; malware do mesmo usuário pode |
 | Tokens/lockfile da LCU | YAML/lockfile do Riot; memória do app | Controle local da LCU enquanto o cliente roda |
-| Riot ID, elo, LP, histórico | Cofre/UI | Privacidade, não autenticação |
+| Riot ID, elo, LP, histórico | Base local/UI | Privacidade, não autenticação |
 | Clipboard | Clipboard do Windows | Exposição a outros apps/histórico |
-| Exportações/backups | Disco | Cópias esquecidas do cofre |
+| Exportações/backups | Disco | Cópias esquecidas da base local |
 | Instalador/ZIP/hashes | GitHub/release | Supply chain |
 
 ## 2. Fronteiras de confiança
 
 1. **Usuário ↔ app:** ações destrutivas e login exigem intenção explícita; a senha nunca é devolvida ao frontend.
-2. **App ↔ cofre:** texto claro só em memória enquanto desbloqueado; disco apenas envelope autenticado.
+2. **App ↔ base local:** texto claro só em memória enquanto desbloqueado; disco apenas envelope autenticado.
 3. **App ↔ LCU:** loopback HTTPS com certificado self-signed e Basic auth do lockfile; nenhuma chamada remota.
 4. **App ↔ Riot Client:** automação de UI com validação de processo/janela/foco; não injeta DLL nem altera binários.
 5. **App ↔ GitHub:** código público, artefatos com SHA-256; sem auto-update.
-6. **App ↔ clipboard:** cópia de senha é ação explícita; limpeza condicional ao conteúdo do próprio RiftVault.
+6. **App ↔ clipboard:** cópia de senha é ação explícita; limpeza condicional ao valor copiado.
 
 ## 3. STRIDE e mitigações implementadas
 
@@ -33,14 +33,14 @@
 |---|---|---|---|
 | Spoofing | Janela falsa recebe a senha digitada | Valida processo, caminho, classe, título e foco; aborta se não bater; `--dry-run` não digita | Riot comprometido; engenharia social |
 | Spoofing | Instalador falso | SHA-256 publicado; instalador sem assinatura Authenticode | Usuário não confere o hash |
-| Tampering | Cofre/backup alterado | XChaCha20-Poly1305, header versionado em AAD, escrita atômica, backups | Rollback para backup antigo |
+| Tampering | Base local/backup alterado | XChaCha20-Poly1305, header versionado em AAD, escrita atômica, backups | Rollback para backup antigo |
 | Tampering | Binário substituído | Build reproduzível local; hashes de release | Conta GitHub/CI comprometida |
 | Repudiation | Ação sem rastro | Sem auditoria; não é prometido | Usuário local pode apagar arquivos |
 | Information disclosure | Segredo em log/panic/erro | Sem logs de credenciais; erros IPC genéricos; `Zeroizing`; teste `strings` no binário | Crash dump do SO, keylogger |
 | Information disclosure | Clipboard com senha | Cópia explícita; limpeza após timeout e ao bloquear/fechar somente se o clipboard ainda contém o segredo | Histórico do Windows, Recall |
 | Information disclosure | Asset remoto ou telemetria | CSP restritiva; somente assets da LCU local; sem cliente HTTP remoto para analytics | LCU comprometida |
-| Elevation | Processo sem privilégio abre o cofre de outro usuário | DPAPI por usuário; ACL restrita nos arquivos; sem serviço privilegiado | Mesmo usuário comprometido |
-| DoS | Cofre truncado/corrompido | Envelope validado, backup antes de gravar, erro explícito | Disco cheio/FS corrompido |
+| Elevation | Processo sem privilégio abre a base local de outro usuário | DPAPI por usuário; ACL restrita nos arquivos; sem serviço privilegiado | Mesmo usuário comprometido |
+| DoS | Base local truncada/corrompida | Envelope validado, backup antes de gravar, erro explícito | Disco cheio/FS corrompido |
 | Supply chain | Dependência maliciosa | Dependências fixadas em `Cargo.lock`; CI com `--locked`; revisão de novas crates | Comprometimento upstream |
 
 ## 4. Senha mestra opcional
@@ -55,6 +55,6 @@ O login automatizado e a escrita cosmética usam APIs/UI locais do cliente. Isso
 
 ## 6. Resposta a incidentes
 
-- Se o cofre for exposto: troque a senha mestra, troque as senhas das contas fora do app, remova exportações/backups e rode `riftvault doctor`.
+- Se a base local for exposta: troque a senha mestra, troque as senhas das contas fora do app, remova exportações/backups e rode `riftvault doctor`.
 - Se o binário for suspeito: não execute; confira SHA-256 do release e reconstrua a partir do código.
 - Relatos de segurança: abra uma issue privada no GitHub ou contate o mantenedor; não inclua senhas, tokens nem Riot IDs completos.

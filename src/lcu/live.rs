@@ -34,6 +34,51 @@ pub struct ChampSelectSummary {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct ChampSelectState {
+    pub active: bool,
+    pub phase: String,
+    pub local_cell_id: i64,
+    pub my_role: String,
+    pub my_champion_id: i64,
+    pub my_champion: String,
+    pub my_pick_action_id: i64,
+    pub my_ban_action_id: i64,
+    pub my_pick: String,
+    pub my_ban: String,
+    pub my_turn: bool,
+    pub pickable_ids: Vec<i64>,
+    pub banned_ids: Vec<i64>,
+    pub ally_hover_ids: Vec<i64>,
+    pub timer_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FriendSummary {
+    pub id: String,
+    pub name: String,
+    pub game_name: String,
+    pub tag_line: String,
+    pub availability: String,
+    pub icon: u64,
+    pub note: String,
+    pub is_online: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChallengeToken {
+    pub id: u64,
+    pub name: String,
+    pub level: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChallengeTokens {
+    /// Sempre 3 posições; 0 significa slot vazio. Duplicatas são permitidas.
+    pub slots: Vec<u64>,
+    pub tokens: Vec<ChallengeToken>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct LiveOverview {
     pub connected: bool,
     pub phase: String,
@@ -60,6 +105,7 @@ pub struct ChampionSummary {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct MatchSummary {
+    pub champion_id: u64,
     pub champion: String,
     pub win: bool,
     pub kills: u32,
@@ -98,7 +144,9 @@ pub fn overview_from_client(client: &LcuClient, budget: Duration) -> Result<Live
     let mut degraded = Vec::new();
 
     let remaining = budget.saturating_sub(started.elapsed());
-    let critical_timeout = remaining.min(Duration::from_millis(1800)).max(Duration::from_millis(250));
+    let critical_timeout = remaining
+        .min(Duration::from_millis(1800))
+        .max(Duration::from_millis(250));
     let summoner = match client
         .get_optional_with_timeout::<Value>("/lol-summoner/v1/current-summoner", critical_timeout)
     {
@@ -114,7 +162,9 @@ pub fn overview_from_client(client: &LcuClient, budget: Duration) -> Result<Live
         }
     };
 
-    let remaining = budget.saturating_sub(started.elapsed()).max(Duration::from_millis(250));
+    let remaining = budget
+        .saturating_sub(started.elapsed())
+        .max(Duration::from_millis(250));
     let optional: [(&'static str, &'static str); 4] = [
         ("phase", "/lol-gameflow/v1/gameflow-phase"),
         ("ranked", "/lol-ranked/v1/current-ranked-stats"),
@@ -158,7 +208,7 @@ pub fn overview_from_client(client: &LcuClient, budget: Duration) -> Result<Live
         .unwrap_or((None, None));
     let lobby = values.get("lobby").and_then(parse_lobby);
     let champ_select = values.get("champ_select").map(|value| {
-        let names = champion_names_cached(&client);
+        let names = champion_names_cached(client);
         parse_champ_select(value, &names)
     });
 
@@ -243,8 +293,10 @@ pub fn champions() -> Result<Vec<ChampionSummary>> {
 pub fn matches(limit: usize) -> Result<Vec<MatchSummary>> {
     let client = open_client()?;
     let limit = limit.clamp(1, 20);
-    let Some(summoner) =
-        client.get_optional_with_timeout::<Value>("/lol-summoner/v1/current-summoner", Duration::from_secs(2))?
+    let Some(summoner) = client.get_optional_with_timeout::<Value>(
+        "/lol-summoner/v1/current-summoner",
+        Duration::from_secs(2),
+    )?
     else {
         return Ok(Vec::new());
     };
@@ -253,8 +305,7 @@ pub fn matches(limit: usize) -> Result<Vec<MatchSummary>> {
     let path = format!(
         "/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex={limit}"
     );
-    let Some(history) =
-        client.get_optional_with_timeout::<Value>(&path, Duration::from_secs(4))?
+    let Some(history) = client.get_optional_with_timeout::<Value>(&path, Duration::from_secs(4))?
     else {
         return Ok(Vec::new());
     };
@@ -317,6 +368,571 @@ pub fn set_icon(icon_id: u64) -> Result<()> {
         Ok(())
     } else {
         Err(Error::LcuHttp(format!("ícone: HTTP {status}")))
+    }
+}
+
+const CHAMP_SELECT_ROLES: [&str; 5] = ["top", "jungle", "middle", "bottom", "utility"];
+const CHALLENGE_LEVELS: [&str; 11] = [
+    "IRON",
+    "BRONZE",
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "EMERALD",
+    "DIAMOND",
+    "MASTER",
+    "GRANDMASTER",
+    "CHALLENGER",
+    "NONE",
+];
+const PRESENCE_VALUES: [&str; 5] = ["online", "away", "offline", "mobile", "dnd"];
+const REMOVE_ALL_DELAY: Duration = Duration::from_millis(120);
+const MAX_FRIEND_REMOVALS: usize = 1000;
+const CHALLENGES_CATALOG_PATH: &str = "/lol-challenges/v1/challenges/local-player";
+const CHALLENGES_SUMMARY_PATH: &str = "/lol-challenges/v1/summary-player-data/local-player";
+const CHALLENGES_UPDATE_PATH: &str = "/lol-challenges/v1/update-player-preferences";
+
+impl ChampSelectState {
+    fn idle() -> Self {
+        Self {
+            active: false,
+            phase: "Idle".to_owned(),
+            local_cell_id: -1,
+            my_role: String::new(),
+            my_champion_id: 0,
+            my_champion: String::new(),
+            my_pick_action_id: 0,
+            my_ban_action_id: 0,
+            my_pick: String::new(),
+            my_ban: String::new(),
+            my_turn: false,
+            pickable_ids: Vec::new(),
+            banned_ids: Vec::new(),
+            ally_hover_ids: Vec::new(),
+            timer_ms: 0,
+        }
+    }
+}
+
+pub fn champ_select_state() -> Result<ChampSelectState> {
+    let client = open_client()?;
+    champ_select_state_from_client(&client)
+}
+
+fn champ_select_state_from_client(client: &LcuClient) -> Result<ChampSelectState> {
+    let Some(session) = client.get_optional_with_timeout::<Value>(
+        "/lol-champ-select/v1/session",
+        Duration::from_secs(2),
+    )?
+    else {
+        // 404 = fora do champ select. É um estado legítimo, não um erro.
+        return Ok(ChampSelectState::idle());
+    };
+    let names = champion_names_cached(client);
+    let pickable = owned_champion_ids(client);
+    Ok(parse_champ_select_state(&session, &names, &pickable))
+}
+
+pub fn champ_select_action(action_id: i64, champion_id: i64, complete: bool) -> Result<()> {
+    let client = open_client()?;
+    champ_select_action_from_client(&client, action_id, champion_id, complete)
+}
+
+fn champ_select_action_from_client(
+    client: &LcuClient,
+    action_id: i64,
+    champion_id: i64,
+    complete: bool,
+) -> Result<()> {
+    if action_id <= 0 {
+        return Err(Error::Invalid("ação inválida"));
+    }
+    if champion_id <= 0 || champion_id > 60_000 {
+        return Err(Error::Invalid("campeão inválido"));
+    }
+    let Some(session) = client.get_optional_with_timeout::<Value>(
+        "/lol-champ-select/v1/session",
+        Duration::from_secs(2),
+    )?
+    else {
+        return Err(Error::Lcu("champ select não está ativo"));
+    };
+    let local_cell = session
+        .get("localPlayerCellId")
+        .and_then(value_i64)
+        .unwrap_or(-1);
+    if local_cell < 0 {
+        return Err(Error::Lcu("jogador local fora do champ select"));
+    }
+    let Some(action) = find_action(&session, action_id) else {
+        return Err(Error::Lcu("ação não encontrada no champ select"));
+    };
+    // Nunca confirmar a ação de outro jogador: a LCU aceitaria o POST.
+    if action.get("actorCellId").and_then(value_i64) != Some(local_cell) {
+        return Err(Error::Lcu("ação pertence a outro jogador"));
+    }
+    let kind = action.get("type").and_then(Value::as_str).unwrap_or("");
+    if kind != "pick" && kind != "ban" {
+        return Err(Error::Lcu("ação não é pick nem ban"));
+    }
+    if action
+        .get("completed")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+    {
+        return Err(Error::Lcu("ação já concluída"));
+    }
+    let (status, _) = client.request_value(
+        Method::PATCH,
+        &format!("/lol-champ-select/v1/session/actions/{action_id}"),
+        Some(&json!({ "championId": champion_id })),
+    )?;
+    if !status.is_success() {
+        return Err(Error::LcuHttp(format!("selecionar campeão: HTTP {status}")));
+    }
+    if complete {
+        let (status, _) = client.request_value(
+            Method::POST,
+            &format!("/lol-champ-select/v1/session/actions/{action_id}/complete"),
+            None,
+        )?;
+        if !status.is_success() {
+            return Err(Error::LcuHttp(format!("confirmar ação: HTTP {status}")));
+        }
+    }
+    Ok(())
+}
+
+pub fn dodge_champ_select() -> Result<()> {
+    let client = open_client()?;
+    let (status, _) = client.request_value(
+        Method::POST,
+        "/lol-champ-select/v1/session/my-selection/quit",
+        None,
+    )?;
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(Error::LcuHttp(format!(
+            "sair do champ select: HTTP {status}"
+        )))
+    }
+}
+
+pub fn restart_client_ux() -> Result<()> {
+    let client = open_client()?;
+    let (status, _) =
+        client.request_value(Method::POST, "/riotclient/kill-and-restart-ux", None)?;
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(Error::LcuHttp(format!("reiniciar cliente: HTTP {status}")))
+    }
+}
+
+pub fn set_presence(availability: &str) -> Result<()> {
+    let availability = availability.trim().to_ascii_lowercase();
+    if !PRESENCE_VALUES.contains(&availability.as_str()) {
+        return Err(Error::Invalid(
+            "presença inválida: use online, away, offline, mobile ou dnd",
+        ));
+    }
+    let client = open_client()?;
+    let (status, _) = client.request_value(
+        Method::PUT,
+        "/lol-chat/v1/me",
+        Some(&json!({ "availability": availability })),
+    )?;
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(Error::LcuHttp(format!("presença: HTTP {status}")))
+    }
+}
+
+pub fn friends() -> Result<Vec<FriendSummary>> {
+    let client = open_client()?;
+    friends_from_client(&client)
+}
+
+fn friends_from_client(client: &LcuClient) -> Result<Vec<FriendSummary>> {
+    let value = client.get::<Value>("/lol-chat/v1/friends")?;
+    let Some(list) = value.as_array() else {
+        return Err(Error::Lcu("lista de amigos indisponível"));
+    };
+    Ok(parse_friends(list))
+}
+
+fn parse_friends(list: &[Value]) -> Vec<FriendSummary> {
+    let mut result = Vec::new();
+    for friend in list {
+        let id = friend.get("id").map(value_to_text).unwrap_or_default();
+        if id.trim().is_empty() {
+            continue;
+        }
+        let availability = friend
+            .get("availability")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let game_name = friend
+            .get("gameName")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let tag_line = friend
+            .get("gameTag")
+            .or_else(|| friend.get("tagLine"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
+        let raw_name = friend.get("name").and_then(Value::as_str).unwrap_or("");
+        let name = if !raw_name.trim().is_empty() {
+            raw_name.trim().to_owned()
+        } else if !game_name.is_empty() && !tag_line.is_empty() {
+            format!("{game_name}#{tag_line}")
+        } else if !game_name.is_empty() {
+            game_name.clone()
+        } else {
+            "Amigo".to_owned()
+        };
+        result.push(FriendSummary {
+            id,
+            name,
+            game_name,
+            tag_line,
+            availability: availability.clone(),
+            icon: friend.get("icon").and_then(value_u64).unwrap_or(0),
+            note: friend
+                .get("note")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            is_online: !availability.is_empty() && availability != "offline",
+        });
+    }
+    result.sort_by(|a, b| {
+        b.is_online
+            .cmp(&a.is_online)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    result
+}
+
+pub fn remove_friend(friend_id: &str) -> Result<()> {
+    let friend_id = validate_friend_id(friend_id)?;
+    let client = open_client()?;
+    remove_friend_from_client(&client, friend_id)
+}
+
+fn validate_friend_id(friend_id: &str) -> Result<&str> {
+    let value = friend_id.trim();
+    if value.is_empty()
+        || value.len() > 64
+        || !value
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_')
+    {
+        return Err(Error::Invalid("identificador de amigo inválido"));
+    }
+    Ok(value)
+}
+
+fn remove_friend_from_client(client: &LcuClient, friend_id: &str) -> Result<()> {
+    let (status, _) = client.request_value(
+        Method::DELETE,
+        &format!("/lol-chat/v1/friends/{friend_id}"),
+        None,
+    )?;
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(Error::LcuHttp(format!("remover amigo: HTTP {status}")))
+    }
+}
+
+pub fn remove_all_friends() -> Result<u32> {
+    let client = open_client()?;
+    let list = friends_from_client(&client)?;
+    let mut removed = 0u32;
+    let mut failures = 0u32;
+    for friend in list.iter().take(MAX_FRIEND_REMOVALS) {
+        let outcome = match validate_friend_id(&friend.id) {
+            Ok(id) => remove_friend_from_client(&client, id),
+            Err(_) => Err(Error::Invalid("identificador de amigo inválido")),
+        };
+        match outcome {
+            Ok(()) => {
+                removed = removed.saturating_add(1);
+                failures = 0;
+            }
+            Err(_) => {
+                failures += 1;
+                // Duas falhas seguidas: a LCU provavelmente recusou o lote
+                // inteiro. Parar evita centenas de requisições inúteis.
+                if failures >= 2 {
+                    break;
+                }
+            }
+        }
+        std::thread::sleep(REMOVE_ALL_DELAY);
+    }
+    Ok(removed)
+}
+
+pub fn challenge_tokens() -> Result<ChallengeTokens> {
+    let client = open_client()?;
+    challenge_tokens_from_client(&client)
+}
+
+fn challenge_tokens_from_client(client: &LcuClient) -> Result<ChallengeTokens> {
+    let catalog =
+        client.get_with_timeout::<Value>(CHALLENGES_CATALOG_PATH, Duration::from_secs(3))?;
+    let summary = client
+        .get_optional_with_timeout::<Value>(CHALLENGES_SUMMARY_PATH, Duration::from_secs(3))
+        .ok()
+        .flatten();
+    Ok(build_challenge_tokens(&catalog, summary.as_ref()))
+}
+
+fn build_challenge_tokens(catalog: &Value, summary: Option<&Value>) -> ChallengeTokens {
+    let mut tokens: HashMap<u64, ChallengeToken> = HashMap::new();
+    for (key, entry) in challenge_catalog_entries(catalog) {
+        let id = entry
+            .get("id")
+            .or_else(|| entry.get("challengeId"))
+            .and_then(value_u64)
+            .or(key)
+            .unwrap_or(0);
+        if id == 0 {
+            continue;
+        }
+        let level = entry
+            .get("level")
+            .or_else(|| entry.get("currentLevel"))
+            .map(value_to_text)
+            .unwrap_or_default();
+        if !owned_challenge_level(&level) {
+            continue;
+        }
+        let name = entry
+            .get("name")
+            .or_else(|| entry.get("localizedName"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("Desafio {id}"));
+        tokens
+            .entry(id)
+            .or_insert(ChallengeToken { id, name, level });
+    }
+    let mut slots = vec![0u64; 3];
+    if let Some(summary) = summary {
+        if let Some(top) = summary.get("topChallenges").and_then(Value::as_array) {
+            for (index, entry) in top.iter().take(3).enumerate() {
+                let id = entry
+                    .get("challengeId")
+                    .or_else(|| entry.get("id"))
+                    .and_then(value_u64)
+                    .unwrap_or(0);
+                slots[index] = id;
+                if id == 0 || tokens.contains_key(&id) {
+                    continue;
+                }
+                let level = entry
+                    .get("level")
+                    .or_else(|| entry.get("currentLevel"))
+                    .map(value_to_text)
+                    .unwrap_or_default();
+                if !owned_challenge_level(&level) {
+                    continue;
+                }
+                let name = entry
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| format!("Desafio {id}"));
+                tokens.insert(id, ChallengeToken { id, name, level });
+            }
+        }
+        // Versões mais novas do cliente expõem os três ids também como CSV.
+        // Preenchemos apenas quando topChallenges não trouxe nenhum slot.
+        if slots.iter().all(|id| *id == 0) {
+            if let Some(selected) = summary
+                .get("selectedChallengesString")
+                .and_then(Value::as_str)
+            {
+                for (index, part) in selected
+                    .split(',')
+                    .filter(|part| !part.trim().is_empty())
+                    .take(3)
+                    .enumerate()
+                {
+                    if let Ok(id) = part.trim().parse::<u64>() {
+                        slots[index] = id;
+                    }
+                }
+            }
+        }
+    }
+    let mut tokens: Vec<ChallengeToken> = tokens.into_values().collect();
+    // Ordenação estável por nome (case-insensitive) mantém a UI previsível.
+    tokens.sort_by_key(|a| a.name.to_lowercase());
+    ChallengeTokens { slots, tokens }
+}
+
+fn challenge_catalog_entries(value: &Value) -> Vec<(Option<u64>, &Value)> {
+    let mut entries = Vec::new();
+    match value {
+        Value::Array(list) => {
+            for entry in list {
+                entries.push((None, entry));
+            }
+        }
+        Value::Object(map) => {
+            if let Some(list) = map.get("challenges").and_then(Value::as_array) {
+                for entry in list {
+                    entries.push((None, entry));
+                }
+            } else {
+                for (key, entry) in map {
+                    entries.push((key.parse::<u64>().ok(), entry));
+                }
+            }
+        }
+        _ => {}
+    }
+    entries
+}
+
+fn owned_challenge_level(level: &str) -> bool {
+    let level = level.trim();
+    !level.is_empty() && !level.eq_ignore_ascii_case("NONE")
+}
+
+pub fn set_challenge_tokens(ids: Vec<u64>) -> Result<ChallengeTokens> {
+    if ids.len() > 3 {
+        return Err(Error::Invalid("no máximo 3 desafios por emblema"));
+    }
+    let client = open_client()?;
+    let summary = client
+        .get_optional_with_timeout::<Value>(CHALLENGES_SUMMARY_PATH, Duration::from_secs(3))?
+        .ok_or(Error::Lcu("resumo de desafios indisponível"))?;
+    let body = challenge_preferences(&summary, &ids)?;
+    let (status, _) = client.request_value(Method::POST, CHALLENGES_UPDATE_PATH, Some(&body))?;
+    if !status.is_success() {
+        return Err(Error::LcuHttp(format!("desafios: HTTP {status}")));
+    }
+    challenge_tokens_from_client(&client)
+}
+
+/// O endpoint de preferências é FULL REPLACE: qualquer campo omitido é
+/// apagado no cliente. Por isso o payload sempre parte do resumo atual.
+/// Duplicatas são preservadas de propósito (o mesmo token pode ocupar
+/// mais de um slot).
+fn challenge_field<'a>(summary: &'a Value, keys: &[&str]) -> Option<&'a Value> {
+    let preferences = summary.get("preferences");
+    for source in [preferences, Some(summary)].into_iter().flatten() {
+        for key in keys {
+            if let Some(value) = source.get(*key) {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+/// O resumo atual devolve o título como objeto; o endpoint de preferências
+/// espera o id do título (string). Enviar o objeto inteiro apaga o título.
+fn challenge_title(summary: &Value) -> Value {
+    match challenge_field(summary, &["title"]) {
+        Some(Value::String(title)) => json!(title),
+        Some(Value::Object(title)) => {
+            for key in ["id", "itemId", "titleId", "contentId"] {
+                match title.get(key) {
+                    Some(Value::String(value)) if !value.is_empty() => return json!(value),
+                    Some(Value::Number(value)) if value.as_i64().unwrap_or(-1) >= 0 => {
+                        return json!(value.to_string())
+                    }
+                    _ => {}
+                }
+            }
+            json!("")
+        }
+        _ => json!(""),
+    }
+}
+
+fn challenge_preferences(summary: &Value, ids: &[u64]) -> Result<Value> {
+    if ids.len() > 3 {
+        return Err(Error::Invalid("no máximo 3 desafios por emblema"));
+    }
+    let challenge_ids: Vec<u64> = ids.iter().copied().filter(|id| *id > 0).collect();
+    Ok(json!({
+        // A LCU atual expõe bannerId/crestId no resumo, mas o endpoint de
+        // atualização espera bannerAccent/crestBorder. Aceitamos os dois
+        // formatos para não apagar a regalia em versões diferentes do cliente.
+        "bannerAccent": challenge_field(summary, &["bannerAccent", "bannerId"])
+            .cloned()
+            .unwrap_or_else(|| json!("")),
+        "crestBorder": challenge_field(summary, &["crestBorder", "crestId"])
+            .cloned()
+            .unwrap_or_else(|| json!("")),
+        "prestigeCrestBorderLevel": challenge_field(summary, &["prestigeCrestBorderLevel"])
+            .cloned()
+            .unwrap_or_else(|| json!(0)),
+        "title": challenge_title(summary),
+        "challengeIds": challenge_ids,
+    }))
+}
+
+fn normalize_challenge_level(level: &str) -> Result<&'static str> {
+    let normalized = level.trim().to_ascii_uppercase();
+    CHALLENGE_LEVELS
+        .iter()
+        .copied()
+        .find(|candidate| *candidate == normalized.as_str())
+        .ok_or(Error::Invalid("nível de desafio inválido"))
+}
+
+/// Monta o PUT completo de /lol-chat/v1/me preservando todos os campos.
+/// O campo "lol" pode vir como objeto ou como string JSON; normalizamos
+/// para objeto e mantemos as demais chaves intactas.
+fn challenge_level_payload(chat: &Value, level: &str, points: u64) -> Result<Value> {
+    let level = normalize_challenge_level(level)?;
+    let mut chat = chat
+        .as_object()
+        .cloned()
+        .ok_or(Error::Lcu("perfil de chat indisponível"))?;
+    let mut lol = match chat.get("lol").cloned() {
+        Some(Value::Object(map)) => map,
+        Some(Value::String(text)) => serde_json::from_str::<Value>(&text)
+            .ok()
+            .and_then(|value| value.as_object().cloned())
+            .unwrap_or_default(),
+        _ => serde_json::Map::new(),
+    };
+    lol.insert("challengeCrystalLevel".to_owned(), json!(level));
+    lol.insert("challengePoints".to_owned(), json!(points.to_string()));
+    chat.insert("lol".to_owned(), Value::Object(lol));
+    Ok(Value::Object(chat))
+}
+
+pub fn set_challenge_level(level: &str, points: u64) -> Result<()> {
+    // Valida antes de abrir o cliente: nenhuma chamada à LCU com entrada ruim.
+    let level = normalize_challenge_level(level)?;
+    let client = open_client()?;
+    let chat: Value = client.get("/lol-chat/v1/me")?;
+    let body = challenge_level_payload(&chat, level, points)?;
+    let (status, _) = client.request_value(Method::PUT, "/lol-chat/v1/me", Some(&body))?;
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(Error::LcuHttp(format!("nível de desafio: HTTP {status}")))
     }
 }
 
@@ -862,63 +1478,259 @@ fn parse_lobby(value: &Value) -> Option<LobbySummary> {
 }
 
 fn parse_champ_select(value: &Value, names: &HashMap<i64, String>) -> ChampSelectSummary {
-    let local_cell = value.get("localPlayerCellId").and_then(Value::as_i64);
-    let my_champion = local_cell.and_then(|cell| {
-        value
-            .get("myTeam")
-            .and_then(Value::as_array)
-            .and_then(|team| {
-                team.iter()
-                    .find(|member| member.get("cellId").and_then(Value::as_i64) == Some(cell))
-            })
-            .and_then(|member| member.get("championId").and_then(Value::as_i64))
+    let local_cell = value
+        .get("localPlayerCellId")
+        .and_then(value_i64)
+        .unwrap_or(-1);
+    let my_champion_id = my_team_member(value, local_cell)
+        .and_then(|member| member.get("championId"))
+        .and_then(value_i64)
+        .filter(|id| *id > 0)
+        .unwrap_or(0);
+    let actions = collect_my_actions(value, local_cell);
+    let champion = |id: i64| {
+        if id > 0 {
+            Some(champion_name(names, id))
+        } else {
+            None
+        }
+    };
+    ChampSelectSummary {
+        active: true,
+        my_champion: champion(my_champion_id),
+        my_pick: champion(actions.pick_champion_id),
+        my_ban: champion(actions.ban_champion_id),
+        my_turn: actions.in_progress,
+    }
+}
+
+fn parse_champ_select_state(
+    session: &Value,
+    names: &HashMap<i64, String>,
+    pickable: &[i64],
+) -> ChampSelectState {
+    let local_cell = session
+        .get("localPlayerCellId")
+        .and_then(value_i64)
+        .unwrap_or(-1);
+    let member = my_team_member(session, local_cell);
+    let my_champion_id = member
+        .and_then(|member| member.get("championId"))
+        .and_then(value_i64)
+        .filter(|id| *id > 0)
+        .unwrap_or(0);
+    let my_role = member
+        .and_then(|member| member.get("assignedPosition"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .map(str::to_ascii_lowercase)
+        .filter(|role| CHAMP_SELECT_ROLES.contains(&role.as_str()))
+        .unwrap_or_default();
+    let actions = collect_my_actions(session, local_cell);
+    // O pick da ação manda; o campeão de myTeam cobre o hover enquanto a
+    // ação ainda está sem championId.
+    let pick_champion_id = if actions.pick_champion_id > 0 {
+        actions.pick_champion_id
+    } else {
+        my_champion_id
+    };
+    let ally_hover_ids = session
+        .get("myTeam")
+        .and_then(Value::as_array)
+        .map(|team| {
+            let mut seen = HashSet::new();
+            team.iter()
+                .filter_map(|member| member.get("championId").and_then(value_i64))
+                .filter(|id| *id > 0 && seen.insert(*id))
+                .collect()
+        })
+        .unwrap_or_default();
+    let timer_ms = session
+        .pointer("/timer/adjustedTimeLeftInPhase")
+        .and_then(value_i64)
+        .unwrap_or(0);
+    ChampSelectState {
+        active: true,
+        phase: "ChampSelect".to_owned(),
+        local_cell_id: local_cell,
+        my_role,
+        my_champion_id,
+        my_champion: champion_name_or_empty(names, my_champion_id),
+        my_pick_action_id: actions.pick_action_id,
+        my_ban_action_id: actions.ban_action_id,
+        my_pick: champion_name_or_empty(names, pick_champion_id),
+        my_ban: champion_name_or_empty(names, actions.ban_champion_id),
+        my_turn: actions.in_progress,
+        pickable_ids: pickable.to_vec(),
+        banned_ids: parse_banned_ids(session),
+        ally_hover_ids,
+        timer_ms,
+    }
+}
+
+fn champion_name_or_empty(names: &HashMap<i64, String>, id: i64) -> String {
+    if id > 0 {
+        champion_name(names, id)
+    } else {
+        String::new()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct MyActions {
+    pick_action_id: i64,
+    ban_action_id: i64,
+    pick_champion_id: i64,
+    ban_champion_id: i64,
+    in_progress: bool,
+}
+
+fn better_action(current_rank: u8, current_champion: i64, rank: u8, champion: i64) -> bool {
+    rank > current_rank || (rank == current_rank && current_champion == 0 && champion > 0)
+}
+
+/// Percorre as ações do champ select (a LCU devolve arrays aninhados) e
+/// escolhe a ação mais relevante do jogador local: em progresso, depois
+/// pendente, depois concluída. Nunca assume que o array é plano.
+fn collect_my_actions(session: &Value, local_cell: i64) -> MyActions {
+    let mut result = MyActions::default();
+    if local_cell < 0 {
+        return result;
+    }
+    let mut pick_rank = 0u8;
+    let mut ban_rank = 0u8;
+    for action in lcu_actions(session) {
+        if action.get("actorCellId").and_then(value_i64) != Some(local_cell) {
+            continue;
+        }
+        let kind = action.get("type").and_then(Value::as_str).unwrap_or("");
+        if kind != "pick" && kind != "ban" {
+            continue;
+        }
+        let completed = action
+            .get("completed")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let in_progress = action
+            .get("isInProgress")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+            && !completed;
+        if in_progress {
+            result.in_progress = true;
+        }
+        // Ação sem id ainda serve para exibir o campeão escolhido; o id 0
+        // apenas indica que a automação não pode agir nela.
+        let id = action
+            .get("id")
+            .and_then(value_i64)
             .filter(|id| *id > 0)
-            .map(|id| champion_name(names, id))
-    });
-    let mut my_pick = None;
-    let mut my_ban = None;
-    let mut my_turn = false;
-    if let (Some(cell), Some(actions)) =
-        (local_cell, value.get("actions").and_then(Value::as_array))
-    {
-        for group in actions {
-            let Some(group) = group.as_array() else {
-                continue;
-            };
-            for action in group {
-                if action.get("actorCellId").and_then(Value::as_i64) != Some(cell) {
-                    continue;
-                }
-                if action
-                    .get("isInProgress")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false)
-                {
-                    my_turn = true;
-                }
-                let id = action
-                    .get("championId")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0);
-                if id <= 0 {
-                    continue;
-                }
-                let name = champion_name(names, id);
-                match action.get("type").and_then(Value::as_str).unwrap_or("") {
-                    "ban" => my_ban = Some(name),
-                    "pick" => my_pick = Some(name),
-                    _ => {}
+            .unwrap_or(0);
+        let champion = action
+            .get("championId")
+            .and_then(value_i64)
+            .filter(|id| *id > 0)
+            .unwrap_or(0);
+        let rank = if in_progress {
+            3
+        } else if !completed {
+            2
+        } else {
+            1
+        };
+        if kind == "pick" {
+            if better_action(pick_rank, result.pick_champion_id, rank, champion) {
+                pick_rank = rank;
+                result.pick_action_id = id;
+                result.pick_champion_id = champion;
+            }
+        } else if better_action(ban_rank, result.ban_champion_id, rank, champion) {
+            ban_rank = rank;
+            result.ban_action_id = id;
+            result.ban_champion_id = champion;
+        }
+    }
+    result
+}
+
+fn lcu_actions(session: &Value) -> Vec<&Value> {
+    let mut actions = Vec::new();
+    if let Some(groups) = session.get("actions").and_then(Value::as_array) {
+        for group in groups {
+            match group {
+                Value::Array(items) => actions.extend(items.iter()),
+                Value::Object(_) => actions.push(group),
+                _ => {}
+            }
+        }
+    }
+    actions
+}
+
+fn find_action(session: &Value, action_id: i64) -> Option<&Value> {
+    lcu_actions(session)
+        .into_iter()
+        .find(|action| action.get("id").and_then(value_i64) == Some(action_id))
+}
+
+fn my_team_member(session: &Value, local_cell: i64) -> Option<&Value> {
+    if local_cell < 0 {
+        return None;
+    }
+    session
+        .get("myTeam")
+        .and_then(Value::as_array)
+        .and_then(|team| {
+            team.iter()
+                .find(|member| member.get("cellId").and_then(value_i64) == Some(local_cell))
+        })
+}
+
+fn parse_banned_ids(session: &Value) -> Vec<i64> {
+    let mut banned = Vec::new();
+    let mut seen = HashSet::new();
+    for key in ["myTeamBans", "theirTeamBans"] {
+        let Some(list) = session
+            .pointer(&format!("/bans/{key}"))
+            .and_then(Value::as_array)
+        else {
+            continue;
+        };
+        for value in list {
+            if let Some(id) = value_i64(value).filter(|id| *id > 0) {
+                if seen.insert(id) {
+                    banned.push(id);
                 }
             }
         }
     }
-    ChampSelectSummary {
-        active: true,
-        my_champion,
-        my_pick,
-        my_ban,
-        my_turn,
+    banned
+}
+
+fn owned_champion_ids(client: &LcuClient) -> Vec<i64> {
+    client
+        .get_with_timeout::<Value>(
+            "/lol-champions/v1/owned-champions-minimal",
+            Duration::from_secs(2),
+        )
+        .map(|value| owned_champion_ids_from(&value))
+        .unwrap_or_default()
+}
+
+fn owned_champion_ids_from(value: &Value) -> Vec<i64> {
+    let mut ids = Vec::new();
+    let mut seen = HashSet::new();
+    if let Some(owned) = value.as_array() {
+        for champion in owned {
+            if let Some(id) = champion.get("id").and_then(value_i64) {
+                if id > 0 && seen.insert(id) {
+                    ids.push(id);
+                }
+            }
+        }
     }
+    ids.sort_unstable();
+    ids
 }
 
 fn parse_match(
@@ -954,6 +1766,7 @@ fn parse_match(
         .unwrap_or(0);
     let stats = participant.get("stats")?;
     Some(MatchSummary {
+        champion_id: champion_id.max(0) as u64,
         champion: champion_name(names, champion_id),
         win: stats.get("win").and_then(Value::as_bool).unwrap_or(false),
         kills: stats.get("kills").and_then(Value::as_u64).unwrap_or(0) as u32,
@@ -977,10 +1790,9 @@ fn champion_names(client: &LcuClient) -> HashMap<i64, String> {
 
 fn champion_names_with_timeout(client: &LcuClient, timeout: Duration) -> HashMap<i64, String> {
     let mut map = HashMap::new();
-    if let Ok(owned) = client.get_with_timeout::<Value>(
-        "/lol-champions/v1/owned-champions-minimal",
-        timeout,
-    ) {
+    if let Ok(owned) =
+        client.get_with_timeout::<Value>("/lol-champions/v1/owned-champions-minimal", timeout)
+    {
         if let Some(owned) = owned.as_array() {
             for champion in owned {
                 if let (Some(id), Some(name)) = (
@@ -998,10 +1810,13 @@ fn champion_names_with_timeout(client: &LcuClient, timeout: Duration) -> HashMap
 /// O catálogo de campeões muda raramente; repetir a leitura a cada refresh
 /// adiciona latência sem ganho. Cache curto, em memória, sem dado sensível.
 fn champion_names_cached(client: &LcuClient) -> HashMap<i64, String> {
-    static CACHE: OnceLock<Mutex<Option<(Instant, HashMap<i64, String>)>>> = OnceLock::new();
+    type ChallengeCache = Mutex<Option<(Instant, HashMap<i64, String>)>>;
+    static CACHE: OnceLock<ChallengeCache> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(None));
     {
-        let guard = cache.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let guard = cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((loaded_at, names)) = guard.as_ref() {
             if loaded_at.elapsed() < Duration::from_secs(600) {
                 return names.clone();
@@ -1010,7 +1825,9 @@ fn champion_names_cached(client: &LcuClient) -> HashMap<i64, String> {
     }
     let names = champion_names(client);
     if !names.is_empty() {
-        let mut guard = cache.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut guard = cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         *guard = Some((Instant::now(), names.clone()));
     }
     names
@@ -1027,6 +1844,13 @@ fn value_i64(value: &Value) -> Option<i64> {
     value
         .as_i64()
         .or_else(|| value.as_str().and_then(|text| text.parse().ok()))
+}
+
+fn value_u64(value: &Value) -> Option<u64> {
+    value
+        .as_u64()
+        .or_else(|| value.as_i64().and_then(|id| u64::try_from(id).ok()))
+        .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
 }
 
 fn millis(value: i64) -> Option<DateTime<Utc>> {
@@ -1077,8 +1901,7 @@ mod tests {
             then.status(200).json_body(json!("Lobby"));
         });
         let _ = server.mock(|when, then| {
-            when.method(GET)
-                .path("/lol-ranked/v1/current-ranked-stats");
+            when.method(GET).path("/lol-ranked/v1/current-ranked-stats");
             then.status(200)
                 .delay(Duration::from_millis(1500))
                 .json_body(json!({"queueMap": {}}));
@@ -1094,8 +1917,7 @@ mod tests {
 
         let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
         let started = Instant::now();
-        let overview =
-            overview_from_client(&client, Duration::from_millis(400)).unwrap();
+        let overview = overview_from_client(&client, Duration::from_millis(400)).unwrap();
         assert!(
             started.elapsed() < Duration::from_millis(1200),
             "overview excedeu o orçamento: {:?}",
@@ -1103,7 +1925,10 @@ mod tests {
         );
         assert!(overview.connected);
         assert!(overview.degraded.contains(&"ranked".to_owned()));
-        assert_eq!(overview.summoner.as_ref().map(|s| s.name.as_str()), Some("Teste#BR1"));
+        assert_eq!(
+            overview.summoner.as_ref().map(|s| s.name.as_str()),
+            Some("Teste#BR1")
+        );
     }
 
     fn fixture(name: &str) -> Value {
@@ -1112,6 +1937,13 @@ mod tests {
             "ranked" => include_str!("../../tests/fixtures/lcu/ranked.json"),
             "owned-champions" => include_str!("../../tests/fixtures/lcu/owned-champions.json"),
             "match-history" => include_str!("../../tests/fixtures/lcu/match-history.json"),
+            "champ-select" => include_str!("../../tests/fixtures/lcu/champ-select.json"),
+            "challenge-catalog" => {
+                include_str!("../../tests/fixtures/lcu/challenge-catalog.json")
+            }
+            "challenge-summary" => {
+                include_str!("../../tests/fixtures/lcu/challenge-summary.json")
+            }
             other => panic!("fixture desconhecida: {other}"),
         };
         serde_json::from_str(text).expect("fixture JSON válido")
@@ -1189,8 +2021,7 @@ mod tests {
             then.status(200).json_body(json!("Lobby"));
         });
         let _ = server.mock(|when, then| {
-            when.method(GET)
-                .path("/lol-ranked/v1/current-ranked-stats");
+            when.method(GET).path("/lol-ranked/v1/current-ranked-stats");
             then.status(404);
         });
         let _ = server.mock(|when, then| {
@@ -1203,11 +2034,251 @@ mod tests {
         });
 
         let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
-        let overview =
-            overview_from_client(&client, Duration::from_millis(800)).unwrap();
+        let overview = overview_from_client(&client, Duration::from_millis(800)).unwrap();
         assert!(overview.connected);
         assert!(overview.summoner.is_none());
         assert_eq!(overview.phase, "Lobby");
         assert!(overview.degraded.is_empty(), "{:?}", overview.degraded);
+    }
+
+    #[test]
+    fn contract_match_fixture_reports_champion_id() {
+        let history = fixture("match-history");
+        let game = history
+            .pointer("/games/games/0")
+            .expect("primeiro jogo do fixture");
+        let matched = parse_match(game, Some(0), &fixture_names()).expect("partida");
+        assert_eq!(matched.champion_id, 203);
+    }
+
+    #[test]
+    fn champ_select_state_exposes_actions_role_and_bans() {
+        let value = fixture("champ-select");
+        let names = fixture_names();
+        let pickable = owned_champion_ids_from(&fixture("owned-champions"));
+        let state = parse_champ_select_state(&value, &names, &pickable);
+        assert!(state.active);
+        assert_eq!(state.phase, "ChampSelect");
+        assert_eq!(state.local_cell_id, 2);
+        assert_eq!(state.my_role, "middle");
+        assert_eq!(state.my_champion_id, 64);
+        assert_eq!(state.my_champion, "Lee Sin");
+        assert_eq!(state.my_pick_action_id, 12);
+        assert_eq!(state.my_ban_action_id, 10);
+        assert_eq!(state.my_pick, "Lee Sin");
+        assert_eq!(state.my_ban, "Annie");
+        assert!(state.my_turn);
+        assert_eq!(state.banned_ids, vec![1, 157, 3]);
+        assert_eq!(state.ally_hover_ids, vec![121, 64]);
+        assert_eq!(state.timer_ms, 17000);
+        assert!(state.pickable_ids.contains(&64));
+        assert!(state.pickable_ids.contains(&121));
+        assert!(state.pickable_ids.windows(2).all(|pair| pair[0] <= pair[1]));
+    }
+
+    #[test]
+    fn champ_select_state_is_idle_when_session_is_404() {
+        let server = MockServer::start();
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-champ-select/v1/session");
+            then.status(404);
+        });
+        let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
+        let state = champ_select_state_from_client(&client).expect("estado idle");
+        assert!(!state.active);
+        assert_eq!(state.phase, "Idle");
+        assert_eq!(state.local_cell_id, -1);
+        assert!(state.pickable_ids.is_empty());
+        assert_eq!(state.my_pick_action_id, 0);
+    }
+
+    #[test]
+    fn champ_select_action_refuses_action_from_other_player() {
+        let server = MockServer::start();
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-champ-select/v1/session");
+            then.status(200).json_body(json!({
+                "localPlayerCellId": 2,
+                "actions": [[{
+                    "id": 12,
+                    "actorCellId": 3,
+                    "type": "pick",
+                    "championId": 0,
+                    "completed": false
+                }]]
+            }));
+        });
+        let patch = server.mock(|when, then| {
+            when.method(httpmock::Method::PATCH)
+                .path("/lol-champ-select/v1/session/actions/12");
+            then.status(200);
+        });
+        let complete = server.mock(|when, then| {
+            when.method(POST)
+                .path("/lol-champ-select/v1/session/actions/12/complete");
+            then.status(200);
+        });
+        let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
+        let error = champ_select_action_from_client(&client, 12, 64, true).unwrap_err();
+        assert!(error.to_string().contains("outro jogador"), "{error}");
+        patch.assert_hits(0);
+        complete.assert_hits(0);
+    }
+
+    #[test]
+    fn champ_select_action_refuses_completed_action() {
+        let server = MockServer::start();
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-champ-select/v1/session");
+            then.status(200).json_body(json!({
+                "localPlayerCellId": 2,
+                "actions": [[{
+                    "id": 12,
+                    "actorCellId": 2,
+                    "type": "pick",
+                    "championId": 64,
+                    "completed": true
+                }]]
+            }));
+        });
+        let patch = server.mock(|when, then| {
+            when.method(httpmock::Method::PATCH)
+                .path("/lol-champ-select/v1/session/actions/12");
+            then.status(200);
+        });
+        let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
+        let error = champ_select_action_from_client(&client, 12, 64, true).unwrap_err();
+        assert!(error.to_string().contains("já concluída"), "{error}");
+        patch.assert_hits(0);
+    }
+
+    #[test]
+    fn champ_select_action_rejects_invalid_ids() {
+        // A validação acontece antes de qualquer requisição: URL inválida
+        // de propósito para provar que nenhuma chamada é feita.
+        let client = LcuClient::for_test("http://127.0.0.1:1", "teste").unwrap();
+        assert!(champ_select_action_from_client(&client, 0, 64, true).is_err());
+        assert!(champ_select_action_from_client(&client, -1, 64, true).is_err());
+        assert!(champ_select_action_from_client(&client, 12, 0, true).is_err());
+        assert!(champ_select_action_from_client(&client, 12, -5, true).is_err());
+    }
+
+    #[test]
+    fn challenge_preferences_preserve_fields_and_duplicate_ids() {
+        let summary = fixture("challenge-summary");
+        let body = challenge_preferences(&summary, &[101, 202, 101]).expect("payload");
+        assert_eq!(body.get("bannerAccent"), Some(&json!("3")));
+        assert_eq!(body.get("crestBorder"), Some(&json!("2")));
+        assert_eq!(body.get("prestigeCrestBorderLevel"), Some(&json!(16)));
+        assert_eq!(body.get("title"), Some(&json!("7")));
+        assert_eq!(body.get("challengeIds"), Some(&json!([101, 202, 101])));
+    }
+
+    #[test]
+    fn challenge_preferences_reject_more_than_three_slots() {
+        let summary = fixture("challenge-summary");
+        assert!(challenge_preferences(&summary, &[1, 2, 3, 4]).is_err());
+    }
+
+    #[test]
+    fn challenge_tokens_keep_duplicate_slots_and_owned_catalog() {
+        let catalog = fixture("challenge-catalog");
+        let summary = fixture("challenge-summary");
+        let tokens = build_challenge_tokens(&catalog, Some(&summary));
+        assert_eq!(tokens.slots, vec![101, 202, 101]);
+        assert_eq!(tokens.slots.len(), 3);
+        let ids: Vec<u64> = tokens.tokens.iter().map(|token| token.id).collect();
+        assert!(ids.contains(&101));
+        assert!(ids.contains(&202));
+        assert!(ids.contains(&404));
+        assert!(!ids.contains(&303), "NONE não é token possuído");
+        let alpha = tokens
+            .tokens
+            .iter()
+            .find(|token| token.id == 101)
+            .expect("token 101");
+        assert_eq!(alpha.level, "GOLD");
+        assert_eq!(alpha.name, "Desafio Alpha");
+        let unnamed = tokens
+            .tokens
+            .iter()
+            .find(|token| token.id == 404)
+            .expect("token 404");
+        assert_eq!(unnamed.name, "Desafio 404");
+    }
+
+    #[test]
+    fn challenge_tokens_accept_array_catalog() {
+        let catalog = json!([
+            {"id": 7, "name": "Zeta", "level": "IRON"},
+            {"challengeId": 3, "name": "Alfa", "level": "BRONZE"},
+            {"id": 9, "name": "Oculto", "level": "NONE"}
+        ]);
+        let tokens = build_challenge_tokens(&catalog, None);
+        assert_eq!(tokens.slots, vec![0, 0, 0]);
+        assert_eq!(tokens.tokens.len(), 2);
+        assert_eq!(tokens.tokens[0].name, "Alfa");
+        assert_eq!(tokens.tokens[1].name, "Zeta");
+    }
+
+    #[test]
+    fn challenge_level_payload_parses_lol_string_and_preserves_chat() {
+        let chat = json!({
+            "availability": "online",
+            "statusMessage": "teste",
+            "lol": r#"{"challengeCrystalLevel":"NONE","challengePoints":"0","extra":7}"#
+        });
+        let payload = challenge_level_payload(&chat, "GOLD", 1234).expect("payload");
+        assert_eq!(payload.get("availability"), Some(&json!("online")));
+        assert_eq!(payload.get("statusMessage"), Some(&json!("teste")));
+        let lol = payload
+            .get("lol")
+            .and_then(Value::as_object)
+            .expect("lol objeto");
+        assert_eq!(lol.get("challengeCrystalLevel"), Some(&json!("GOLD")));
+        assert_eq!(lol.get("challengePoints"), Some(&json!("1234")));
+        assert_eq!(lol.get("extra"), Some(&json!(7)));
+    }
+
+    #[test]
+    fn challenge_level_rejects_unknown_level() {
+        assert!(normalize_challenge_level("WOOD").is_err());
+        assert!(challenge_level_payload(&json!({}), "WOOD", 1).is_err());
+        assert_eq!(normalize_challenge_level(" gold ").unwrap(), "GOLD");
+    }
+
+    #[test]
+    fn friend_removal_rejects_invalid_ids() {
+        for id in ["", "   ", "abc/def", "a b", "id;drop", "../x"] {
+            assert!(
+                remove_friend(id).is_err(),
+                "id deveria ser recusado: {id:?}"
+            );
+        }
+        assert!(remove_friend(&"a".repeat(65)).is_err());
+    }
+
+    #[test]
+    fn friends_parse_tolerates_missing_fields() {
+        let list = vec![
+            json!({"id": "1", "name": "", "gameName": "Teste", "gameTag": "BR1", "availability": "offline"}),
+            json!({"id": 2, "availability": "online", "icon": "42"}),
+            json!({"availability": "online"}),
+        ];
+        let friends = parse_friends(&list);
+        assert_eq!(friends.len(), 2);
+        assert_eq!(friends[0].id, "2");
+        assert_eq!(friends[0].name, "Amigo");
+        assert_eq!(friends[0].icon, 42);
+        assert!(friends[0].is_online);
+        assert_eq!(friends[1].id, "1");
+        assert_eq!(friends[1].name, "Teste#BR1");
+        assert!(!friends[1].is_online);
+    }
+
+    #[test]
+    fn presence_validation_rejects_unknown_value() {
+        assert!(set_presence("invisible").is_err());
+        assert!(set_presence("").is_err());
     }
 }

@@ -21,13 +21,13 @@ use crate::vault::storage::{read_envelope, Vault};
 
 #[derive(Parser)]
 #[command(
-    name = "riftvault",
+    name = "kindred",
     version,
-    about = "Cofre local e criptografado para contas de League of Legends",
+    about = "Companheiro local de perfil, contas e automacao para League of Legends",
     propagate_version = true
 )]
 pub struct Cli {
-    /// Caminho alternativo da vault.
+    /// Caminho alternativo dos dados locais.
     #[arg(long, global = true, value_name = "ARQUIVO")]
     vault: Option<PathBuf>,
     /// Lê a senha mestra de uma linha da entrada padrão (scripts).
@@ -39,7 +39,7 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Cria uma vault nova.
+    /// Cria uma base local nova.
     Init {
         /// Sem senha mestra: a chave é selada pelo DPAPI deste usuário Windows.
         #[arg(long)]
@@ -49,6 +49,7 @@ enum Commands {
     Add {
         #[arg(long)]
         label: Option<String>,
+        /// Usuário Riot (o login), não o email.
         #[arg(long)]
         email: String,
         #[arg(long)]
@@ -57,7 +58,7 @@ enum Commands {
         #[arg(long)]
         password_stdin: bool,
     },
-    /// Edita rótulo, email, servidor, notas ou tags.
+    /// Edita rótulo, usuário Riot, servidor, notas ou tags.
     Edit {
         selector: String,
         #[arg(long)]
@@ -81,6 +82,7 @@ enum Commands {
         selector: String,
         #[arg(long)]
         json: bool,
+        /// Revela o usuário Riot completo em vez de mascará-lo.
         #[arg(long)]
         reveal_email: bool,
     },
@@ -140,7 +142,7 @@ enum Commands {
         #[arg(long)]
         yes: bool,
     },
-    /// Importa JSON/CSV mesclando por email.
+    /// Importa JSON/CSV mesclando por usuário Riot.
     Import {
         path: PathBuf,
         #[arg(long)]
@@ -150,14 +152,14 @@ enum Commands {
         #[arg(long)]
         yes: bool,
     },
-    /// Copia a vault cifrada para um arquivo datado.
+    /// Copia a base cifrada para um arquivo datado.
     Backup,
     /// Restaura o principal a partir do backup válido mais recente (exige --yes).
     Recover {
         #[arg(long)]
         yes: bool,
     },
-    /// Diagnóstico local, sem abrir a vault.
+    /// Diagnóstico local, sem abrir a base.
     Doctor {
         #[arg(long)]
         json: bool,
@@ -296,9 +298,11 @@ fn prompt_new_master() -> Result<Zeroizing<String>> {
 fn open_session(cli: &Cli) -> Result<VaultSession> {
     let path = vault_path(cli)?;
     if !path.exists() {
-        return Err(Error::Invalid("vault não encontrada; rode: riftvault init"));
+        return Err(Error::Invalid(
+            "dados locais não encontrados; rode: riftvault init",
+        ));
     }
-    // Um cofre de dispositivo não tem senha mestra. Pedir senha nele trava
+    // Uma base local de dispositivo não tem senha mestra. Pedir senha nela trava
     // scripts e usuários diante de um prompt que nunca poderá ser satisfeito.
     let device = read_envelope(&path)?.key_wrap.is_some();
     let mut session = VaultSession::new(path);
@@ -316,12 +320,17 @@ fn open_session(cli: &Cli) -> Result<VaultSession> {
 fn cmd_init(cli: &Cli, device: bool) -> Result<()> {
     let path = vault_path(cli)?;
     if path.exists() {
-        return Err(Error::Invalid("a vault já existe; use os outros comandos"));
+        return Err(Error::Invalid(
+            "os dados locais já existem; use os outros comandos",
+        ));
     }
     let mut session = VaultSession::new(path.clone());
     if device {
         session.create_device()?;
-        println!("vault criada (chave do dispositivo): {}", path.display());
+        println!(
+            "dados locais criados (chave do dispositivo): {}",
+            path.parent().unwrap_or(path.as_path()).display()
+        );
         return Ok(());
     }
     let password = if cli.master_stdin {
@@ -330,7 +339,10 @@ fn cmd_init(cli: &Cli, device: bool) -> Result<()> {
         prompt_new_master()?
     };
     session.create(&password)?;
-    println!("vault criada: {}", path.display());
+    println!(
+        "dados locais criados: {}",
+        path.parent().unwrap_or(path.as_path()).display()
+    );
     Ok(())
 }
 
@@ -340,7 +352,9 @@ fn cmd_recover(cli: &Cli, yes: bool) -> Result<()> {
     }
     let path = vault_path(cli)?;
     if !path.exists() {
-        return Err(Error::Invalid("vault não encontrada; rode: riftvault init"));
+        return Err(Error::Invalid(
+            "dados locais não encontrados; rode: riftvault init",
+        ));
     }
     let needs_password = Vault::any_requires_password(&path)?;
     let password = if needs_password {
@@ -348,11 +362,11 @@ fn cmd_recover(cli: &Cli, yes: bool) -> Result<()> {
     } else {
         None
     };
-    let (session, source) = Vault::recover(
-        &path,
-        password.as_ref().map(|value| value.as_str()),
-    )?;
-    println!("vault recuperada de {}", source.display());
+    let (session, source) = Vault::recover(&path, password.as_ref().map(|value| value.as_str()))?;
+    println!(
+        "dados locais recuperados de {}",
+        source.parent().unwrap_or(source.as_path()).display()
+    );
     println!("contas: {}", session.payload().accounts.len());
     Ok(())
 }
@@ -503,7 +517,7 @@ fn cmd_show(cli: &Cli, selector: &str, as_json: bool, reveal_email: bool) -> Res
     };
     println!("Conta: {}", account.label);
     println!("ID: {}", account.id);
-    println!("Email: {email}");
+    println!("Usuário: {email}");
     println!("Riot ID: {}", provenanced_label(account.riot_id.as_ref()));
     println!("Servidor: {}", provenanced_label(account.server.as_ref()));
     println!("Nível: {}", level_label(account));
@@ -660,7 +674,7 @@ fn cmd_import(cli: &Cli, path: &Path, csv: bool, replace: bool, yes: bool) -> Re
 fn cmd_backup(cli: &Cli) -> Result<()> {
     let vault = vault_path(cli)?;
     if !vault.exists() {
-        return Err(Error::Invalid("vault não encontrada"));
+        return Err(Error::Invalid("dados locais não encontrados"));
     }
     let dir = paths::data_dir()?.join("backups");
     std::fs::create_dir_all(&dir)?;
@@ -674,6 +688,7 @@ fn cmd_backup(cli: &Cli) -> Result<()> {
 
 fn cmd_doctor(as_json: bool) -> Result<()> {
     let vault = paths::default_vault_path()?;
+    let data_dir = paths::data_dir()?;
     let league = paths::league_dir();
     let riot_exe = paths::riot_client_exe();
     let riot_lock = paths::riot_lockfile();
@@ -691,7 +706,7 @@ fn cmd_doctor(as_json: bool) -> Result<()> {
     let value = json!({
         "versao": env!("CARGO_PKG_VERSION"),
         "arquitetura": std::env::consts::ARCH,
-        "vault": { "caminho": vault.display().to_string(), "existe": vault.exists() },
+        "dados": { "pasta": data_dir.display().to_string(), "existe": vault.exists() },
         "league_dir": league.as_ref().map(|p| p.display().to_string()),
         "riot_client": riot_exe.as_ref().map(|p| p.display().to_string()),
         "riot_lockfile": riot_lock.as_ref().map(|p| p.display().to_string()),
@@ -703,10 +718,10 @@ fn cmd_doctor(as_json: bool) -> Result<()> {
     if as_json {
         println!("{}", serde_json::to_string_pretty(&value)?);
     } else {
-        println!("RiftVault {}", env!("CARGO_PKG_VERSION"));
+        println!("KINDRED {}", env!("CARGO_PKG_VERSION"));
         println!(
-            "vault: {} ({})",
-            vault.display(),
+            "dados locais: {} ({})",
+            data_dir.display(),
             if vault.exists() { "existe" } else { "ausente" }
         );
         println!("League: {league_status}");

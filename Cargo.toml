@@ -1,11 +1,11 @@
 [package]
 name = "riftvault"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
-description = "Gerenciador local e criptografado de contas de League of Legends"
-repository = "https://github.com/michaelrobertt/riftvault"
+description = "Companheiro local de perfil, contas e automacao para League of Legends"
+repository = "https://github.com/michaelrobertt/kindred"
 default-run = "riftvault"
 
 [lib]

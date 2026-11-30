@@ -4,378 +4,726 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="dark" />
-  <title>Fable &amp; Fang</title>
+  <title>KINDRED — companheiro local para League of Legends</title>
+  <link rel="icon" href="assets/branding/kindred-mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="suite.css" />
-  <link rel="stylesheet" href="brand.css" />
 </head>
 <body>
   <div id="app">
     <div id="boot" class="boot">
-      <div class="boot-mark"><img src="assets/branding/fable-fang-symbol.svg" alt="" /></div>
-      <div class="boot-word">Fable <i>&amp;</i> Fang</div>
-      <div class="spinner" aria-label="Carregando"></div>
-      <span>Preparando o espelho…</span>
+      <img class="boot-mark" src="assets/branding/kindred-mark.svg" alt="" />
+      <div class="boot-word">KINDRED</div>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+      <span id="boot-note">Abrindo o KINDRED…</span>
     </div>
 
-    <section id="lock" class="lock-screen hidden" aria-labelledby="lock-title">
-      <div class="lock-grain" aria-hidden="true"></div>
+    <section id="lock" class="lock hidden" aria-labelledby="lock-title">
+      <div class="lock-art" aria-hidden="true"></div>
       <div class="lock-wrap">
-        <header class="lock-brand">
-          <img src="assets/branding/fable-fang-symbol.svg" alt="" />
-          <div class="lock-wordmark">Fable <i>&amp;</i> Fang</div>
-          <span class="lock-descriptor">perfil para League of Legends</span>
-        </header>
+        <aside class="lock-brand">
+          <div class="lock-mark"><img src="assets/branding/kindred-mark.svg" alt="" /></div>
+          <div class="lock-word">KINDRED</div>
+          <p class="lock-tagline">Companheiro local para League of Legends.</p>
+          <h1 class="lock-hero">Seu histórico<br />em um só lugar.</h1>
+          <ul class="lock-points">
+            <li><span class="icon shield"></span><span>Contas, elos e partidas da sua conta local.</span></li>
+            <li><span class="icon bolt"></span><span>Automação de pick e ban com prioridades por rota.</span></li>
+            <li><span class="icon key"></span><span>Nada sai deste computador. Sem nuvem, sem telemetria.</span></li>
+          </ul>
+          <p class="fan-note">Projeto de fã não oficial. Não afiliado à Riot Games. League of Legends é marca da Riot Games.</p>
+        </aside>
 
-        <div class="lock-grid">
-          <div class="lock-card">
-            <div class="eyebrow">Seu arquivo local</div>
-            <h1 id="lock-title">Criar seu espaço</h1>
-            <p id="lock-subtitle" class="lock-subtitle">Duas vozes. Uma história.</p>
-            <p id="lock-desc" class="hint">Um lugar tranquilo para reunir suas contas, suas marcas e seus rastros. A senha mestra é opcional.</p>
-
-            <form id="lock-form" class="form-stack" autocomplete="off">
-              <div id="master-toggle-row" class="lock-choice hidden">
-                <label class="check"><input id="use-master" type="checkbox" /><span>Proteger com senha mestra (opcional)</span></label>
-                <p class="hint">Sem senha, a chave fica selada pelo Windows (DPAPI). Com senha, ela é pedida a cada abertura.</p>
-              </div>
-              <div id="master-fields" class="form-stack hidden">
-                <div class="field">
-                  <label for="lock-password">Senha mestra</label>
-                  <div class="input-wrap">
-                    <input id="lock-password" class="input" type="password" autocomplete="current-password" spellcheck="false" />
-                    <button type="button" class="icon-btn" id="toggle-lock-password" aria-label="Mostrar senha"><span class="icon unlock"></span></button>
-                  </div>
-                </div>
-                <div class="field hidden" id="lock-confirm-field">
-                  <label for="lock-confirm">Confirmar senha mestra</label>
-                  <input id="lock-confirm" class="input" type="password" autocomplete="new-password" spellcheck="false" />
-                </div>
-                <div id="lock-strength" class="hint"></div>
-              </div>
-              <div id="remember-row" class="lock-choice hidden">
-                <label class="check"><input id="remember-device" type="checkbox" /><span>Lembrar a senha mestra neste dispositivo</span></label>
-                <p class="hint">A senha fica selada pelo DPAPI do Windows. Qualquer pessoa que use sua conta do Windows pode abrir este arquivo.</p>
-              </div>
-              <div id="lock-error" class="error-text" role="alert"></div>
-              <button id="lock-submit" class="btn primary wide" type="submit">Criar meu espaço</button>
-              <div class="lock-actions">
-                <button id="lock-alt" class="btn ghost wide hidden" type="button"></button>
-              </div>
-              <div class="lock-foot">
-                <span class="seal"><span class="icon key"></span><span id="lock-seal">Local, privado, sem nuvem</span></span>
-                <span id="lock-version">v0.2.0</span>
-              </div>
-            </form>
+        <div class="lock-panel">
+          <div class="lock-panel-head">
+            <span class="micro">DADOS LOCAIS</span>
+            <span id="lock-version" class="pill quiet">v0.2.0</span>
           </div>
+          <h2 id="lock-title">Começar no KINDRED</h2>
+          <p id="lock-subtitle" class="lock-subtitle">Sessão local · só neste PC</p>
+          <p id="lock-desc" class="hint lock-desc">Reúna suas contas em um arquivo protegido neste computador.</p>
 
-          <aside class="lock-side">
-            <figure class="lock-art">
-              <img src="assets/branding/kindred-duo.svg" alt="Dois perfis originais frente a frente: um cordeiro claro e um lobo escuro." />
-            </figure>
-            <div class="lock-quote">
-              <span class="eyebrow">A promessa</span>
-              <h2>O Lobo guarda<br />o que o Cordeiro lembra.</h2>
-              <p>Um companheiro de perfil feito para quem trata a própria história como parte do jogo.</p>
+          <form id="lock-form" class="form-stack" autocomplete="off">
+            <div id="master-toggle-row" class="lock-choice hidden">
+              <label class="check"><input id="use-master" type="checkbox" /><span>Proteger com senha mestra <em>(opcional)</em></span></label>
+              <p class="hint">Sem senha, a chave é selada pelo Windows (DPAPI). Com senha, ela é pedida a cada abertura.</p>
             </div>
-            <ul class="lock-points">
-              <li><span class="icon monitor"></span><span>O espelho acompanha sua sessão na LCU local.</span></li>
-              <li><span class="icon trophy"></span><span>Marcas, rastros e a sua matilha em um só lugar.</span></li>
-              <li><span class="icon key"></span><span>Nada sai deste computador. Sem telemetria.</span></li>
-            </ul>
-          </aside>
+            <div id="master-fields" class="form-stack hidden">
+              <div class="field">
+                <label for="lock-password">Senha mestra</label>
+                <div class="input-wrap">
+                  <input id="lock-password" class="input" type="password" autocomplete="current-password" spellcheck="false" />
+                  <button type="button" class="icon-btn" id="toggle-lock-password" aria-label="Mostrar senha"><span class="icon unlock"></span></button>
+                </div>
+              </div>
+              <div class="field hidden" id="lock-confirm-field">
+                <label for="lock-confirm">Confirmar senha mestra</label>
+                <input id="lock-confirm" class="input" type="password" autocomplete="new-password" spellcheck="false" />
+              </div>
+              <div id="lock-strength" class="hint"></div>
+            </div>
+            <div id="remember-row" class="lock-choice hidden">
+              <label class="check"><input id="remember-device" type="checkbox" /><span>Lembrar a senha mestra neste dispositivo</span></label>
+              <p class="hint">A senha fica selada pelo DPAPI do Windows. Qualquer pessoa que use sua conta do Windows pode abrir este arquivo.</p>
+            </div>
+            <div id="lock-error" class="error-text" role="alert"></div>
+            <button id="lock-submit" class="btn primary wide" type="submit">Começar</button>
+            <div class="lock-actions">
+              <button id="lock-alt" class="btn ghost wide hidden" type="button"></button>
+            </div>
+            <div class="lock-foot">
+              <span class="seal"><span class="icon key"></span><span id="lock-seal">Local, privado, sem nuvem</span></span>
+              <span class="fan-note">Ferramenta de fã · não oficial</span>
+            </div>
+          </form>
         </div>
-        <p class="fan-note">Projeto de fã não oficial. Não afiliado à Riot Games. League of Legends é marca da Riot Games.</p>
       </div>
     </section>
 
     <div id="shell" class="shell hidden">
-      <header class="topbar">
-        <div class="brand">
-          <img src="assets/branding/fable-fang-symbol.svg" alt="" />
-          <div class="brand-text">
-            <b>Fable <i>&amp;</i> Fang</b>
-            <span>perfil para League of Legends</span>
+      <aside class="sidebar" aria-label="Navegação principal">
+        <div class="side-brand">
+          <img src="assets/branding/kindred-mark.svg" alt="" />
+          <div class="side-word">
+            <b>KINDRED</b>
+            <span>Companheiro local para LoL.</span>
           </div>
         </div>
-        <nav class="main-nav" aria-label="Navegação principal">
-          <button class="nav-btn active" data-view="dashboard"><span>Espelho</span></button>
-          <button class="nav-btn" data-view="champions"><span>Marcas</span><span id="nav-champs" class="nav-count">0</span></button>
-          <button class="nav-btn" data-view="matches"><span>Rastros</span></button>
-          <button class="nav-btn" data-view="accounts"><span>Matilha</span><span id="nav-count" class="nav-count">0</span></button>
-          <button class="nav-btn" data-view="tools"><span>Ritual</span></button>
+
+        <nav class="side-nav">
+          <div class="nav-group">
+            <span class="nav-label">Jogar</span>
+            <button class="nav-btn active" data-view="dashboard" aria-current="page"><span class="icon dashboard"></span><span class="nav-text">Visão geral</span></button>
+            <button class="nav-btn" data-view="champions"><span class="icon trophy"></span><span class="nav-text">Campeões</span><span id="nav-champs" class="nav-count">0</span></button>
+            <button class="nav-btn" data-view="matches"><span class="icon history"></span><span class="nav-text">Partidas</span></button>
+          </div>
+          <div class="nav-group">
+            <span class="nav-label">Conta</span>
+            <button class="nav-btn" data-view="accounts"><span class="icon accounts"></span><span class="nav-text">Contas</span><span id="nav-accounts" class="nav-count">0</span></button>
+            <button class="nav-btn" data-view="profile"><span class="icon user"></span><span class="nav-text">Perfil</span></button>
+            <button class="nav-btn" data-view="friends"><span class="icon users"></span><span class="nav-text">Amigos</span><span id="nav-friends" class="nav-count">0</span></button>
+          </div>
+          <div class="nav-group">
+            <span class="nav-label">Automação</span>
+            <button class="nav-btn" data-view="automation"><span class="icon bolt"></span><span class="nav-text">Automação</span><span id="nav-auto" class="nav-dot" aria-label="Automação pausada"></span></button>
+          </div>
+          <div class="nav-group">
+            <span class="nav-label">Sistema</span>
+            <button class="nav-btn" data-view="tools"><span class="icon terminal"></span><span class="nav-text">Ferramentas</span></button>
+            <button class="nav-btn" data-view="settings"><span class="icon settings"></span><span class="nav-text">Ajustes</span></button>
+          </div>
         </nav>
-        <div class="top-right">
-          <span id="lcu-league" class="pill off" title="Cliente do League"><span class="dot"></span>Cliente fechado</span>
-          <div class="top-profile">
-            <span id="side-avatar" class="avatar">FF</span>
-            <div class="top-profile-text">
-              <b id="side-name">Fable &amp; Fang</b>
-              <span id="side-level">companheiro local</span>
-            </div>
+
+        <div class="side-foot">
+          <div class="vault-mini">
+            <span class="icon lock"></span>
+            <div><b id="side-vault">Dados locais</b><span id="side-vault-sub">protegidos neste PC</span></div>
           </div>
-          <button id="settings-nav" class="nav-btn icon-btn-nav" data-view="settings" title="Ajustes" aria-label="Ajustes"><span class="icon settings"></span></button>
-          <button id="lock-now" class="btn small ghost icon-only" title="Ocultar o Fable &amp; Fang" aria-label="Ocultar o Fable &amp; Fang"><span class="icon lock"></span></button>
+          <p class="fan-note">Ferramenta de fã não oficial. Sem afiliação com a Riot Games.</p>
+          <span class="side-version">KINDRED <span id="side-version">v0.2.0</span></span>
         </div>
-        <span id="crumb" class="crumb sr-only">Espelho</span>
-      </header>
+      </aside>
 
-      <main class="main">
-        <section id="view-dashboard" class="view">
-          <div class="page">
-            <div class="hero">
-              <div class="hero-copy">
-                <div class="eyebrow"><span class="eyebrow-rule"></span> O espelho</div>
-                <h1><span id="dash-title">Sua história,</span><br /><em id="dash-title-em">em duas vozes.</em></h1>
-                <p id="dash-sub">Abra o cliente para o espelho acordar. Os dados vêm da LCU local deste computador.</p>
+      <div class="workspace">
+        <header class="topbar">
+          <div class="topbar-left">
+            <span id="page-title" class="topbar-title">Visão geral</span>
+            <span id="patch-pill" class="pill patch">PATCH —</span>
+            <span id="lcu-status" class="lcu-pill off" title="Status da LCU local"><span id="lcu-dot" class="dot"></span><span id="lcu-label">LCU offline</span></span>
+          </div>
+
+          <div class="topbar-right">
+            <label class="search" for="global-search">
+              <span class="icon search" aria-hidden="true"></span>
+              <input id="global-search" class="input" type="search" placeholder="Buscar nesta página…" autocomplete="off" aria-label="Buscar nesta página" />
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            </label>
+            <button id="top-profile" class="profile-chip" data-view="profile" title="Abrir perfil">
+              <span id="top-avatar" class="avatar"><img src="assets/branding/kindred-mark.svg" alt="" /></span>
+              <span class="profile-chip-text"><b id="top-name">Sem conta</b><span id="top-level">LCU desconectada</span></span>
+            </button>
+            <div class="menu-wrap">
+              <button id="overflow-btn" class="icon-btn" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false"><span class="icon more"></span></button>
+              <div id="overflow-menu" class="dropdown hidden" role="menu">
+                <button type="button" class="menu-item" data-view="settings" role="menuitem"><span class="icon settings"></span>Ajustes</button>
+                <button type="button" class="menu-item" id="menu-data" role="menuitem"><span class="icon database"></span>Abrir pasta de dados</button>
+                <div class="menu-sep" role="separator"></div>
+                <button type="button" class="menu-item danger" id="menu-lock" role="menuitem"><span class="icon lock"></span>Bloquear agora</button>
+                <div class="menu-foot">KINDRED <span id="menu-version">v0.2.0</span> · ferramenta de fã não oficial</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main class="main" id="main">
+          <section id="view-dashboard" class="view" aria-labelledby="dash-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Jogar / visão geral</span>
+                  <h1 id="dash-title">Visão geral</h1>
+                  <p id="dash-sub">Abra o League of Legends para carregar seu perfil. Os dados vêm da LCU local.</p>
+                </div>
                 <div class="head-actions">
+                  <span id="dash-updated" class="text-dim">LCU não consultada</span>
                   <button id="dash-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
-                  <button id="dash-accept" class="btn primary hidden"><span class="icon check"></span>Aceitar partida</button>
-                </div>
-                <div class="hero-meta">
-                  <span><span class="icon key"></span> local, sem nuvem</span>
-                  <span><span class="icon clock"></span> leitura sob demanda</span>
                 </div>
               </div>
-              <figure class="hero-visual" aria-labelledby="hero-caption">
-                <div id="dash-art" class="dash-art" aria-hidden="true"></div>
-                <img class="hero-illustration" src="assets/branding/kindred-duo.svg" alt="Cordeiro e Lobo, duas vozes frente a frente." />
-                <figcaption id="hero-caption">“Separate, but never parted.” <span>— Kindred, os Caçadores Eternos</span></figcaption>
-              </figure>
-            </div>
 
-            <div class="dash-grid">
-              <section class="card live-card">
-                <div class="card-head">
-                  <div><span class="card-kicker">Agora na floresta</span><h2 id="live-phase">Desconectado</h2></div>
-                  <span id="live-dot" class="status-dot off"></span>
-                </div>
-                <img class="live-watermark" src="assets/branding/fable-fang-symbol.svg" alt="" />
-                <div id="live-body" class="live-body">
-                  <div class="empty compact">Nenhum cliente League detectado. Abra o League of Legends para o espelho acordar.</div>
-                </div>
-              </section>
-
-              <section class="card rank-card">
-                <div class="card-head"><div><span class="card-kicker">Trilha solo</span><h2>Onde você está</h2></div><span class="icon trophy rank-icon"></span></div>
-                <b id="dash-solo" class="rank-name">Sem elo</b>
-                <div id="dash-solo-meta" class="rank-meta">Ranqueada Solo sem dados</div>
-                <div class="rank-bar"><span id="dash-solo-bar"></span></div>
-                <div class="rank-split">
-                  <div><span>Flex</span><b id="dash-flex">—</b><small id="dash-flex-meta"></small></div>
-                  <div><span>Conta</span><b id="dash-account">—</b><small id="dash-account-meta">Nenhuma conta vinculada</small></div>
-                </div>
-              </section>
-            </div>
-
-            <div class="suite-grid">
-              <section class="card marks-card">
-                <div class="card-head"><div><span class="card-kicker">Suas marcas</span><h2>O que você caçou</h2></div><button class="btn small ghost" data-view="champions">Ver marcas<span class="icon chevron"></span></button></div>
-                <div id="dash-champions" class="mini-champs"><div class="empty compact">Nenhuma marca registrada ainda.</div></div>
-              </section>
-              <section class="card traces-card">
-                <div class="card-head"><div><span class="card-kicker">Seus rastros</span><h2>Por onde você passou</h2></div><button class="btn small ghost" data-view="matches">Ver rastros<span class="icon chevron"></span></button></div>
-                <div id="dash-matches" class="mini-matches"><div class="empty compact">Nenhum rastro recente.</div></div>
-              </section>
-            </div>
-
-            <section class="card tools-strip">
-              <div class="card-head"><div><span class="card-kicker">Ritual</span><h2>Pequenos gestos</h2></div><span class="card-note">ações na LCU local</span></div>
-              <div class="quick-grid">
-                <button class="quick" id="quick-accept"><span class="icon check"></span><b>Aceitar partida</b><small>Quando o ready check estiver ativo</small></button>
-                <button class="quick" id="quick-status"><span class="icon edit"></span><b>Mudar status</b><small>Uma mensagem para a matilha</small></button>
-                <button class="quick" id="quick-icon"><span class="icon user"></span><b>Trocar ícone</b><small>O rosto que o cliente mostra</small></button>
-                <button class="quick" data-view="accounts"><span class="icon accounts"></span><b>Trocar de conta</b><small>Visitar outra história</small></button>
-              </div>
-            </section>
-          </div>
-        </section>
-
-        <section id="view-champions" class="view hidden">
-          <div class="page">
-            <div class="page-head">
-              <div><div class="eyebrow">Marcas</div><h1>O que você caçou.</h1><p>Maestria e campeões disponíveis na conta conectada. Cada marca é uma escolha, não uma coleção.</p></div>
-              <div class="head-actions"><span id="champ-count" class="pill">0 campeões</span><button id="champ-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button></div>
-            </div>
-            <div id="champ-grid" class="champ-grid"><div class="empty">Abra o League para carregar suas marcas.</div></div>
-          </div>
-        </section>
-
-        <section id="view-matches" class="view hidden">
-          <div class="page">
-            <div class="page-head">
-              <div><div class="eyebrow">Rastros</div><h1>Por onde você passou.</h1><p>Resultados recentes da conta conectada, com KDA e duração. O histórico conta o que a vitória sozinha não conta.</p></div>
-              <div class="head-actions"><button id="matches-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button></div>
-            </div>
-            <div id="matches-list" class="match-list"><div class="empty">Abra o League para carregar seus rastros.</div></div>
-          </div>
-        </section>
-
-        <section id="view-accounts" class="view hidden">
-          <div class="page accounts-page">
-            <div class="page-head">
-              <div><div class="eyebrow">Matilha</div><h1>Quem corre com você.</h1><p id="accounts-sub">Nenhuma conta cadastrada ainda.</p></div>
-              <div class="head-actions accounts-actions">
-                <div class="search">
-                  <span class="icon search"></span>
-                  <input id="search" class="input" type="search" placeholder="Buscar conta, Riot ID ou tag…" autocomplete="off" />
-                </div>
-                <button id="btn-add" class="btn primary"><span class="icon plus"></span>Adicionar</button>
-              </div>
-            </div>
-            <div class="split">
-              <div class="list-panel">
-                <div class="list-head"><span>Sua matilha</span><span id="list-count">0</span></div>
-                <div id="account-list" class="account-list" role="listbox" aria-label="Contas">
-                  <div id="list-rows"></div>
-                </div>
-              </div>
-              <div id="detail" class="detail">
-                <div class="detail-empty">
-                  <img src="assets/branding/fable-fang-symbol.svg" alt="" />
-                  <h3>Selecione uma conta</h3>
-                  <p>Os detalhes, a proveniência de cada campo e as ações de login aparecem aqui.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="view-tools" class="view hidden">
-          <div class="page">
-            <div class="page-head">
-              <div><div class="eyebrow">Ritual</div><h1>Gestos que viram o jogo.</h1><p>Ações rápidas na LCU local. Nenhuma delas envia dados para fora deste computador.</p></div>
-              <div class="head-actions"><span id="lcu-riot" class="pill off"><span class="dot"></span>Riot fechado</span></div>
-            </div>
-            <div class="suite-grid tools-grid">
-              <section class="card">
-                <div class="card-head"><div><span class="card-kicker">Fila</span><h2>Aceitar partida</h2></div></div>
-                <p class="card-copy">Aceita o ready check atual. O botão só responde quando a fase é ReadyCheck.</p>
-                <button id="tool-accept" class="btn primary"><span class="icon check"></span>Aceitar agora</button>
-              </section>
-              <section class="card">
-                <div class="card-head"><div><span class="card-kicker">Presença</span><h2>Status personalizado</h2></div></div>
-                <form id="tool-status-form" class="form-stack">
-                  <div class="field"><label for="tool-status">Mensagem</label><input id="tool-status" class="input" maxlength="100" placeholder="Ex.: caçando em silêncio" /></div>
-                  <button class="btn" type="submit"><span class="icon edit"></span>Aplicar status</button>
-                </form>
-              </section>
-              <section class="card profile-card">
-                <div class="card-head">
-                  <div><span class="card-kicker">Identidade</span><h2>Seu rosto no cliente</h2></div>
-                  <button id="profile-refresh" class="btn small" type="button"><span class="icon refresh"></span>Atualizar</button>
-                </div>
-                <div id="profile-preview" class="profile-preview" aria-live="polite">
-                  <div class="profile-banner">
-                    <div class="profile-banner-empty"><span class="icon user"></span></div>
-                    <div class="profile-person">
-                      <div id="profile-icon" class="profile-icon"><span class="icon user"></span></div>
-                      <div class="profile-person-text"><b id="profile-champion">Carregando perfil</b><span id="profile-skin">Consultando a LCU local…</span></div>
+              <section class="identity-card" id="dash-identity" aria-label="Identidade do invocador">
+                <div id="dash-art" class="identity-art" aria-hidden="true"></div>
+                <div class="identity-main">
+                  <div id="dash-avatar" class="identity-avatar skeleton-avatar"></div>
+                  <div class="identity-copy">
+                    <div class="identity-line">
+                      <h2 id="dash-name">Sem conta conectada</h2>
+                      <span id="dash-region" class="chip quiet">—</span>
+                    </div>
+                    <div class="identity-meta">
+                      <span id="dash-level">Nível —</span>
+                      <span class="dot-sep" aria-hidden="true"></span>
+                      <span id="dash-solo-line">Solo/Duo —</span>
+                    </div>
+                    <div id="dash-status-line" class="identity-status">
+                      <span class="status-dot off"></span><span>Abra o cliente para começar</span>
                     </div>
                   </div>
                 </div>
-                <div class="profile-actions">
-                  <button id="pick-icon" class="btn" type="button"><span class="icon user"></span>Ícone</button>
-                  <button id="pick-background" class="btn" type="button"><span class="icon file"></span>Fundo / skin</button>
-                  <button id="pick-banner" class="btn" type="button"><span class="icon tag"></span>Banner</button>
+                <div class="identity-rank">
+                  <img id="dash-rank-emblem" src="assets/riot/ranks/unranked.png" alt="" />
+                  <div><b id="dash-rank-tier">Sem elo</b><span id="dash-rank-lp">ranqueada não carregada</span></div>
                 </div>
-                <p id="profile-note" class="hint">Os catálogos vêm da LCU local. Itens não possuídos aparecem marcados, mas continuam selecionáveis; a LCU decide se aceita.</p>
-              </section>
-              <section class="card">
-                <div class="card-head"><div><span class="card-kicker">Sessão</span><h2>Automação</h2></div></div>
-                <div class="setting-row compact-row">
-                  <div class="text"><b>Aceitar pronto automaticamente</b><span>Observa ReadyCheck e aceita pela LCU.</span></div>
-                  <label class="switch"><input id="tool-auto-accept" type="checkbox" /><span></span></label>
-                </div>
-                <p class="hint">Auto-honra e auto-reentrada ainda não têm evidência de medição nesta versão; não foram exibidas como se funcionassem.</p>
-              </section>
-              <section class="card">
-                <div class="card-head"><div><span class="card-kicker">Riot</span><h2>Cliente</h2></div></div>
-                <p class="card-copy">Abra o launcher, entre no League ou encerre a sessão da Riot.</p>
-                <div class="profile-actions">
-                  <button id="launch-riot" class="btn" type="button"><span class="icon play"></span>Abrir Riot</button>
-                  <button id="launch-league" class="btn primary" type="button"><span class="icon login"></span>Abrir League</button>
-                  <button id="logout-riot" class="btn ghost" type="button"><span class="icon logout"></span>Sair</button>
+                <div class="identity-actions">
+                  <button id="dash-accept" class="btn primary hidden"><span class="icon check"></span>Aceitar partida</button>
+                  <button id="dash-open-league" class="btn ghost"><span class="icon play"></span>Abrir League</button>
                 </div>
               </section>
-            </div>
-          </div>
-        </section>
 
-        <section id="view-settings" class="view hidden">
-          <div class="page">
-            <div class="page-head">
-              <div><div class="eyebrow">Ajustes</div><h1>Sua sessão, suas regras.</h1><p>Preferências locais do Fable &amp; Fang. O arquivo e as chaves ficam neste computador.</p></div>
-              <div class="head-actions"><button id="open-data" class="btn"><span class="icon database"></span>Abrir pasta de dados</button></div>
+              <div class="rank-grid">
+                <article class="rank-card" aria-labelledby="solo-title">
+                  <div class="rank-card-head"><span id="solo-title" class="micro">Solo/Duo</span><span id="dash-solo-prov" class="rank-prov">—</span></div>
+                  <div class="rank-body">
+                    <div class="rank-emblem"><img id="dash-solo-emblem" src="assets/riot/ranks/unranked.png" alt="" /></div>
+                    <div class="rank-main"><b id="dash-solo-tier">Sem elo</b><span id="dash-solo-lp">—</span></div>
+                    <div class="rank-stat"><b id="dash-solo-wl">—</b><span>V / D</span></div>
+                    <div class="rank-stat"><b id="dash-solo-wr">—</b><span>vitórias</span></div>
+                  </div>
+                  <div class="bar" role="progressbar" aria-label="Progresso de LP Solo/Duo" aria-valuemin="0" aria-valuemax="100"><span id="dash-solo-bar"></span></div>
+                  <div class="rank-foot"><span id="dash-solo-games">Nenhuma partida ranqueada</span><span id="dash-solo-next">LP —</span></div>
+                </article>
+
+                <article class="rank-card" aria-labelledby="flex-title">
+                  <div class="rank-card-head"><span id="flex-title" class="micro">Flex</span><span id="dash-flex-prov" class="rank-prov">—</span></div>
+                  <div class="rank-body">
+                    <div class="rank-emblem"><img id="dash-flex-emblem" src="assets/riot/ranks/unranked.png" alt="" /></div>
+                    <div class="rank-main"><b id="dash-flex-tier">Sem elo</b><span id="dash-flex-lp">—</span></div>
+                    <div class="rank-stat"><b id="dash-flex-wl">—</b><span>V / D</span></div>
+                    <div class="rank-stat"><b id="dash-flex-wr">—</b><span>vitórias</span></div>
+                  </div>
+                  <div class="bar" role="progressbar" aria-label="Progresso de LP Flex" aria-valuemin="0" aria-valuemax="100"><span id="dash-flex-bar"></span></div>
+                  <div class="rank-foot"><span id="dash-flex-games">Nenhuma partida ranqueada</span><span id="dash-flex-next">LP —</span></div>
+                </article>
+              </div>
+
+              <div class="dash-columns">
+                <div class="dash-left">
+                  <section class="card matches-card" aria-labelledby="dash-matches-title">
+                    <div class="card-head">
+                      <div><span class="micro">Histórico</span><h2 id="dash-matches-title">Últimas 20 partidas</h2></div>
+                      <div class="card-head-actions">
+                        <span id="dash-match-count" class="pill quiet">0</span>
+                        <button class="btn small ghost" data-view="matches">Ver todas<span class="icon chevron"></span></button>
+                      </div>
+                    </div>
+                    <div id="dash-matches" class="match-list compact"></div>
+                  </section>
+
+                  <section class="card" aria-labelledby="dash-champs-title">
+                    <div class="card-head">
+                      <div><span class="micro">Maestria</span><h2 id="dash-champs-title">Campeões mais jogados</h2></div>
+                      <div class="card-head-actions">
+                        <span id="dash-champ-count" class="pill quiet">0</span>
+                        <button class="btn small ghost" data-view="champions">Ver todos<span class="icon chevron"></span></button>
+                      </div>
+                    </div>
+                    <div id="dash-champs" class="top-champs"></div>
+                  </section>
+                </div>
+
+                <aside class="dash-right">
+                  <section class="card live-card" id="dash-live" aria-live="polite">
+                    <div class="card-head">
+                      <div><span class="micro">Sessão ao vivo</span><h2 id="dash-live-phase">Desconectado</h2></div>
+                      <span id="dash-live-dot" class="status-dot off"></span>
+                    </div>
+                    <div id="dash-live-body" class="live-body"></div>
+                  </section>
+
+                  <section class="card quick-card" aria-labelledby="quick-title">
+                    <div class="card-head"><div><span class="micro">Atalhos</span><h2 id="quick-title">Ir para</h2></div></div>
+                    <div class="quick-grid">
+                      <button class="quick" data-view="champions"><span class="icon trophy"></span><b>Campeões</b><small>Maestria e ícones</small></button>
+                      <button class="quick" data-view="automation"><span class="icon bolt"></span><b>Automação</b><small>Pick, ban e aceite</small></button>
+                      <button class="quick" data-view="matches"><span class="icon history"></span><b>Partidas</b><small>Histórico completo</small></button>
+                      <button class="quick" data-view="accounts"><span class="icon accounts"></span><b>Contas</b><small>Login e sincronização</small></button>
+                    </div>
+                  </section>
+                </aside>
+              </div>
             </div>
-            <div class="settings-wrap">
-              <form id="settings-form">
-                <div class="settings-card">
-                  <div class="settings-head"><h3>Segurança e sessão</h3><span id="vault-pill" class="vault-pill">Arquivo local</span></div>
-                  <p class="desc">O arquivo pode ficar sem senha mestra; nesse caso a chave é selada pelo DPAPI do Windows.</p>
+          </section>
+
+          <section id="view-champions" class="view hidden" aria-labelledby="champions-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Jogar / campeões</span>
+                  <h1 id="champions-title">Campeões</h1>
+                  <p>Todos os campeões com os ícones oficiais. Maestria e pontos vêm da conta conectada.</p>
+                </div>
+                <div class="head-actions">
+                  <span id="champ-count" class="pill quiet">0</span>
+                  <button id="champ-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
+                </div>
+              </div>
+              <div class="toolbar">
+                <div class="segmented" role="group" aria-label="Filtro de campeões">
+                  <button type="button" class="seg active" data-champ-filter="mastery" aria-pressed="true">Com maestria</button>
+                  <button type="button" class="seg" data-champ-filter="all" aria-pressed="false">Todos</button>
+                </div>
+                <span id="champ-summary" class="text-dim">Carregando catálogo…</span>
+              </div>
+              <div id="champ-grid" class="champion-grid" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section id="view-matches" class="view hidden" aria-labelledby="matches-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Jogar / partidas</span>
+                  <h1 id="matches-title">Partidas</h1>
+                  <p>Resultados recentes da conta conectada, com KDA, fila e duração.</p>
+                </div>
+                <div class="head-actions">
+                  <span id="matches-summary" class="pill quiet">0 partidas</span>
+                  <button id="matches-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
+                </div>
+              </div>
+              <div id="matches-list" class="match-list full" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section id="view-accounts" class="view hidden" aria-labelledby="accounts-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Conta / contas</span>
+                  <h1 id="accounts-title">Contas</h1>
+                  <p id="accounts-sub">Nenhuma conta cadastrada ainda.</p>
+                </div>
+                <div class="head-actions">
+                  <button id="btn-add" class="btn primary"><span class="icon plus"></span>Adicionar conta</button>
+                </div>
+              </div>
+              <div class="split">
+                <div class="list-panel">
+                  <div class="list-head"><span>Suas contas</span><span id="list-count" class="pill quiet">0</span></div>
+                  <div id="account-list" class="account-list" role="listbox" aria-label="Contas">
+                    <div id="list-rows"></div>
+                  </div>
+                </div>
+                <div id="detail" class="detail"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-profile" class="view hidden" aria-labelledby="profile-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Conta / perfil</span>
+                  <h1 id="profile-title">Perfil</h1>
+                  <p>Identidade no cliente, emblemas e nível de desafio. Tudo aplicado pela LCU local.</p>
+                </div>
+                <div class="head-actions">
+                  <button id="profile-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
+                </div>
+              </div>
+
+              <div class="profile-layout">
+                <div class="profile-left">
+                  <section class="card profile-stage" aria-labelledby="profile-stage-title">
+                    <div class="card-head"><div><span class="micro">Cliente</span><h2 id="profile-stage-title">Sua identidade no League</h2></div><span id="profile-status-pill" class="pill quiet">LCU</span></div>
+                    <div id="profile-preview" class="profile-preview">
+                      <div class="profile-preview-shade"></div>
+                      <div class="profile-preview-content">
+                        <div id="profile-icon" class="profile-icon"><span class="skeleton-avatar"></span></div>
+                        <div class="profile-preview-text">
+                          <b id="profile-champion">Carregando perfil…</b>
+                          <span id="profile-skin">Consultando a LCU local</span>
+                          <span id="profile-banner-name" class="profile-banner-name"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="profile-actions">
+                      <button id="pick-icon" class="btn" type="button"><span class="icon user"></span>Ícone</button>
+                      <button id="pick-background" class="btn" type="button"><span class="icon file"></span>Fundo / skin</button>
+                      <button id="pick-banner" class="btn" type="button"><span class="icon tag"></span>Banner</button>
+                    </div>
+                    <p id="profile-note" class="hint">Ícones, fundos e banners vêm da LCU local. Itens não possuídos aparecem marcados, mas a LCU decide se aceita.</p>
+                  </section>
+
+                  <section class="card" aria-labelledby="presence-title">
+                    <div class="card-head"><div><span class="micro">Presença</span><h2 id="presence-title">Status no cliente</h2></div></div>
+                    <form id="profile-status-form" class="form-grid">
+                      <div class="field full">
+                        <label for="profile-status">Mensagem de status</label>
+                        <input id="profile-status" class="input" maxlength="100" placeholder="Ex.: caçando em silêncio" autocomplete="off" />
+                      </div>
+                      <div class="field">
+                        <label for="profile-presence">Disponibilidade</label>
+                        <select id="profile-presence" class="select">
+                          <option value="">Manter atual</option>
+                          <option value="online">Online</option>
+                          <option value="away">Ausente</option>
+                          <option value="dnd">Não perturbe</option>
+                          <option value="offline">Invisível</option>
+                        </select>
+                      </div>
+                      <div class="field field-action">
+                        <label>&nbsp;</label>
+                        <button id="profile-status-apply" class="btn" type="submit"><span class="icon check"></span>Aplicar</button>
+                      </div>
+                    </form>
+                  </section>
+                </div>
+
+                <div class="profile-right">
+                  <section class="card tokens-card" aria-labelledby="tokens-title">
+                    <div class="card-head">
+                      <div><span class="micro">Desafios</span><h2 id="tokens-title">Emblemas</h2></div>
+                      <button id="token-refresh" class="btn small ghost"><span class="icon refresh"></span>Atualizar</button>
+                    </div>
+                    <p class="card-copy">Três espaços de emblema. <b>Pode repetir o mesmo emblema</b> nos três espaços.</p>
+                    <div id="token-slots" class="token-slots" aria-live="polite"></div>
+                    <div class="row-actions">
+                      <button id="token-apply" class="btn primary"><span class="icon check"></span>Aplicar emblemas</button>
+                      <span id="token-status" class="text-dim"></span>
+                    </div>
+                  </section>
+
+                  <section class="card" aria-labelledby="challenge-level-title">
+                    <div class="card-head"><div><span class="micro">Desafios</span><h2 id="challenge-level-title">Nível de desafio</h2></div><span class="pill quiet">cosmético</span></div>
+                    <p class="card-copy">Substitui o nível e os pontos exibidos no seu perfil. <b>Visível só no cliente</b>, não altera desafios reais.</p>
+                    <div class="form-grid compact-grid">
+                      <div class="field"><label for="token-level">Nível</label><select id="token-level" class="select">
+                      <option value="">Escolha o nível</option>
+                      <option value="IRON">Ferro</option>
+                      <option value="BRONZE">Bronze</option>
+                      <option value="SILVER">Prata</option>
+                      <option value="GOLD">Ouro</option>
+                      <option value="PLATINUM">Platina</option>
+                      <option value="EMERALD">Esmeralda</option>
+                      <option value="DIAMOND">Diamante</option>
+                      <option value="MASTER">Mestre</option>
+                      <option value="GRANDMASTER">Grão-mestre</option>
+                      <option value="CHALLENGER">Desafiante</option>
+                      <option value="NONE">Sem nível</option>
+                    </select></div>
+                      <div class="field"><label for="token-points">Pontos</label><input id="token-points" class="input" type="number" min="0" max="9999999" step="1" placeholder="Ex.: 12500" /></div>
+                    </div>
+                    <div class="row-actions">
+                      <button id="token-level-apply" class="btn"><span class="icon check"></span>Aplicar nível</button>
+                      <span id="token-level-status" class="text-dim"></span>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-friends" class="view hidden" aria-labelledby="friends-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Conta / amigos</span>
+                  <h1 id="friends-title">Amigos</h1>
+                  <p>Lista de amigos da conta conectada. Remoções são aplicadas na LCU local.</p>
+                </div>
+                <div class="head-actions">
+                  <span id="friends-count" class="pill quiet">0</span>
+                  <button id="friends-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
+                  <button id="friends-remove-all" class="btn danger ghost"><span class="icon trash"></span>Remover todos</button>
+                </div>
+              </div>
+              <div id="friends-list" class="friends-list" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <section id="view-automation" class="view hidden" aria-labelledby="automation-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Automação / seleção</span>
+                  <h1 id="automation-title">Automação</h1>
+                  <p>Pick e ban por prioridade, com estado visível e botão de pausa. Configuração salva só neste computador.</p>
+                </div>
+                <div class="head-actions">
+                  <span id="auto-saved" class="text-dim">Salvo localmente</span>
+                  <button id="auto-reset" class="btn ghost"><span class="icon refresh"></span>Restaurar padrão</button>
+                </div>
+              </div>
+
+              <section class="card auto-status-card" aria-labelledby="auto-status-title">
+                <div class="auto-master">
+                  <label class="switch switch-lg" title="Ligar ou pausar a automação">
+                    <input id="auto-master" type="checkbox" role="switch" aria-labelledby="auto-status-title" />
+                    <span></span>
+                  </label>
+                  <div class="auto-master-copy">
+                    <span class="micro">Assistente</span>
+                    <h2 id="auto-status-title">Automação de seleção</h2>
+                    <p id="auto-master-state">Pausada. Nada será pickado ou banido automaticamente.</p>
+                  </div>
+                  <div class="auto-master-actions">
+                    <span id="auto-session-badge" class="pill quiet">Sessão livre</span>
+                    <button id="auto-session-pause" class="btn small">Pausar nesta seleção</button>
+                  </div>
+                </div>
+
+                <div class="auto-live-grid">
+                  <div class="auto-live" aria-live="polite">
+                    <div class="auto-live-head">
+                      <span class="micro">Seleção atual</span>
+                      <button id="auto-live-refresh" class="btn small ghost" aria-label="Atualizar seleção"><span class="icon refresh"></span></button>
+                    </div>
+                    <div id="auto-live" class="auto-live-body">Abra o League e entre na seleção de campeões.</div>
+                  </div>
+                  <div class="auto-next">
+                    <span class="micro">Próxima ação</span>
+                    <b id="auto-next">Nada a fazer agora</b>
+                    <span id="auto-next-detail" class="text-dim">A automação decide quando a seleção começar.</span>
+                    <div class="row-actions">
+                      <button id="auto-run-now" class="btn small primary" disabled><span class="icon bolt"></span>Executar agora</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="auto-log" class="auto-log" aria-live="polite"></div>
+              </section>
+
+              <section class="card auto-accept-card" aria-labelledby="auto-accept-title">
+                <div class="auto-accept-copy">
+                  <span class="icon check"></span>
+                  <div><h2 id="auto-accept-title">Aceitar partida automaticamente</h2><p>Executado pelo aplicativo quando o ready check abre. Fica salvo no backend local, não só neste navegador.</p></div>
+                </div>
+                <div class="auto-accept-side">
+                  <span id="auto-accept-state" class="text-dim">Desligado</span>
+                  <label class="switch" title="Aceitar partidas automaticamente"><input id="auto-accept" type="checkbox" role="switch" aria-labelledby="auto-accept-title" /><span></span></label>
+                </div>
+              </section>
+
+              <div class="auto-grid">
+                <section class="card auto-card" aria-labelledby="pick-title">
+                  <div class="card-head">
+                    <div><span class="micro">Prioridade por rota</span><h2 id="pick-title">Pick automático</h2></div>
+                    <label class="switch" title="Ativar pick automático"><input id="pick-enabled" type="checkbox" role="switch" aria-labelledby="pick-title" /><span></span></label>
+                  </div>
+                  <div class="segmented" role="group" aria-label="Modo do pick automático">
+                    <button type="button" class="seg active" data-pick-mode="hover" aria-pressed="true">Hover (prepick)</button>
+                    <button type="button" class="seg" data-pick-mode="lock" aria-pressed="false">Pick + confirmar</button>
+                  </div>
+                  <p class="hint">Hover escolhe assim que a LCU permite. Pick + confirmar espera a sua vez e confirma o campeão. A lista por rota tem prioridade; se estiver vazia, usa a reserva.</p>
+                  <div id="pick-roles" class="role-tabs" role="tablist" aria-label="Rota do pick"></div>
+                  <div id="pick-list" class="priority-list" aria-live="polite"></div>
+                  <div class="priority-actions">
+                    <button id="pick-add" class="btn small"><span class="icon plus"></span>Adicionar campeão</button>
+                  </div>
+                  <div class="priority-sub">
+                    <div class="priority-sub-head"><span class="micro">Reserva / autofill</span><button id="pick-fallback-add" class="btn small ghost"><span class="icon plus"></span>Adicionar</button></div>
+                    <div id="pick-fallback-list" class="priority-list compact"></div>
+                    <label class="check small-check"><input id="fill-autofill" type="checkbox" /><span>Preencher campeão automaticamente quando eu for autofill</span></label>
+                  </div>
+                  <div id="pick-status" class="auto-note"></div>
+                </section>
+
+                <section class="card auto-card" aria-labelledby="ban-title">
+                  <div class="card-head">
+                    <div><span class="micro">Prioridade por rota</span><h2 id="ban-title">Ban automático</h2></div>
+                    <label class="switch" title="Ativar ban automático"><input id="ban-enabled" type="checkbox" role="switch" aria-labelledby="ban-title" /><span></span></label>
+                  </div>
+                  <p class="hint">Bane o primeiro campeão válido da sua lista. Nunca bane o campeão que você está hoverando nem campeões hoverados por aliados.</p>
+                  <div id="ban-roles" class="role-tabs" role="tablist" aria-label="Rota do ban"></div>
+                  <div id="ban-list" class="priority-list" aria-live="polite"></div>
+                  <div class="priority-actions">
+                    <button id="ban-add" class="btn small"><span class="icon plus"></span>Adicionar campeão</button>
+                  </div>
+                  <div class="priority-sub">
+                    <div class="priority-sub-head"><span class="micro">Reserva</span><button id="ban-fallback-add" class="btn small ghost"><span class="icon plus"></span>Adicionar</button></div>
+                    <div id="ban-fallback-list" class="priority-list compact"></div>
+                  </div>
+                  <div id="ban-status" class="auto-note"></div>
+                </section>
+              </div>
+
+              <section class="card auto-tools" aria-labelledby="auto-tools-title">
+                <div class="card-head"><div><span class="micro">Cliente</span><h2 id="auto-tools-title">Ações rápidas</h2></div><span class="pill quiet">LCU local</span></div>
+                <div class="auto-tools-grid">
+                  <div class="auto-tool"><div><b>Sair da seleção (dodge)</b><p>Abandona a seleção atual. Há penalidade de fila; use com consciência.</p></div><button id="auto-dodge" class="btn danger ghost"><span class="icon logout"></span>Dodge</button></div>
+                  <div class="auto-tool"><div><b>Reiniciar a interface do cliente</b><p>Fecha e reabre a UX do League sem encerrar o jogo. Pode demorar alguns segundos.</p></div><button id="auto-restart" class="btn"><span class="icon refresh"></span>Reiniciar UX</button></div>
+                </div>
+                <div id="auto-error" class="error-text" role="alert"></div>
+                <p class="hint">As ações locais ficam em <code>kindred.automation.v1</code> neste computador. O aceite automático fica salvo no backend local.</p>
+              </section>
+            </div>
+          </section>
+
+          <section id="view-tools" class="view hidden" aria-labelledby="tools-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Sistema / ferramentas</span>
+                  <h1 id="tools-title">Ferramentas</h1>
+                  <p>Ações diretas na LCU local. Nenhuma delas envia dados para a internet.</p>
+                </div>
+                <div class="head-actions">
+                  <button id="tool-refresh" class="btn"><span class="icon refresh"></span>Consultar LCU</button>
+                </div>
+              </div>
+              <div class="tools-grid">
+                <section class="card" aria-labelledby="tool-lcu-title">
+                  <div class="card-head"><div><span class="micro">Conexão</span><h2 id="tool-lcu-title">Status da LCU</h2></div><span id="tool-lcu-dot" class="status-dot off"></span></div>
+                  <div class="status-list">
+                    <div class="status-row"><span>Cliente Riot</span><b id="tool-lcu-riot">Fechado</b></div>
+                    <div class="status-row"><span>League of Legends</span><b id="tool-lcu-league">Fechado</b></div>
+                    <div class="status-row"><span>Fase atual</span><b id="tool-phase">—</b></div>
+                    <div class="status-row"><span>Última leitura</span><b id="tool-checked">—</b></div>
+                  </div>
+                  <div class="row-actions">
+                    <button id="tool-accept" class="btn primary" disabled><span class="icon check"></span>Aceitar ready check</button>
+                  </div>
+                </section>
+
+                <section class="card" aria-labelledby="tool-presence-title">
+                  <div class="card-head"><div><span class="micro">Presença</span><h2 id="tool-presence-title">Status e disponibilidade</h2></div></div>
+                  <form id="tool-status-form" class="form-stack">
+                    <div class="field"><label for="tool-status">Mensagem</label><input id="tool-status" class="input" maxlength="100" placeholder="Ex.: caçando em silêncio" autocomplete="off" /></div>
+                    <div class="field"><label for="tool-presence">Disponibilidade</label><select id="tool-presence" class="select"><option value="">Manter atual</option><option value="online">Online</option><option value="away">Ausente</option><option value="dnd">Não perturbe</option><option value="offline">Invisível</option></select></div>
+                    <div class="row-actions">
+                      <button class="btn" type="submit"><span class="icon check"></span>Aplicar status</button>
+                      <button id="tool-presence-apply" class="btn ghost" type="button">Aplicar só presença</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="card" aria-labelledby="tool-client-title">
+                  <div class="card-head"><div><span class="micro">Riot</span><h2 id="tool-client-title">Cliente e launcher</h2></div></div>
+                  <p class="card-copy">Abra o launcher, entre no League ou encerre a sessão da Riot neste computador.</p>
+                  <div class="row-actions">
+                    <button id="launch-riot" class="btn" type="button"><span class="icon play"></span>Abrir Riot</button>
+                    <button id="launch-league" class="btn primary" type="button"><span class="icon login"></span>Abrir League</button>
+                    <button id="logout-riot" class="btn danger ghost" type="button"><span class="icon logout"></span>Sair da Riot</button>
+                  </div>
+                </section>
+
+                <section class="card" aria-labelledby="tool-data-title">
+                  <div class="card-head"><div><span class="micro">Dados</span><h2 id="tool-data-title">Arquivo local</h2></div></div>
+                  <p class="card-copy">Os dados e as exportações ficam nesta pasta. Nada é sincronizado com servidores.</p>
+                  <code id="tool-data-path" class="data-path">—</code>
+                  <div class="row-actions">
+                    <button id="tool-open-data" class="btn"><span class="icon database"></span>Abrir pasta de dados</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-settings" class="view hidden" aria-labelledby="settings-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Sistema / ajustes</span>
+                  <h1 id="settings-title">Ajustes</h1>
+                  <p>Preferências locais do KINDRED. Contas, chaves e dados ficam neste computador.</p>
+                </div>
+                <div class="head-actions"><span id="vault-pill" class="pill quiet">Arquivo local</span></div>
+              </div>
+
+              <form id="settings-form" class="settings-wrap">
+                <section class="settings-card" aria-labelledby="security-title">
+                  <div class="settings-head"><h2 id="security-title">Segurança e sessão</h2><span class="pill quiet">local</span></div>
+                  <p class="desc">O KINDRED pode ficar sem senha mestra; nesse caso a chave é selada pelo DPAPI do Windows.</p>
                   <div class="setting-row">
-                    <div class="text"><b>Auto-ocultar</b><span>Minutos sem atividade antes de zerar a sessão da interface.</span></div>
-                    <input id="set-auto-lock" class="input" type="number" min="1" max="1440" step="1" />
+                    <div class="text"><b>Auto-ocultar</b><span>Minutos sem atividade antes de encerrar a sessão da interface.</span></div>
+                    <input id="set-auto-lock" class="input input-num" type="number" min="1" max="1440" step="1" aria-label="Minutos de auto-ocultar" />
                   </div>
                   <div class="setting-row">
-                    <div class="text"><b>Limpeza do clipboard</b><span>Segundos até limpar a senha copiada, se o conteúdo ainda for o mesmo.</span></div>
-                    <input id="set-clipboard" class="input" type="number" min="0" max="600" step="1" />
+                    <div class="text"><b>Limpeza do clipboard</b><span>Segundos até limpar uma senha copiada, se o conteúdo ainda for o mesmo.</span></div>
+                    <input id="set-clipboard" class="input input-num" type="number" min="0" max="600" step="1" aria-label="Segundos de limpeza do clipboard" />
                   </div>
                   <div class="setting-row">
                     <div class="text"><b>Confirmar antes do login</b><span>Exige confirmação explícita em cada tentativa.</span></div>
-                    <label class="switch"><input id="set-confirm-login" type="checkbox" /><span></span></label>
+                    <label class="switch"><input id="set-confirm-login" type="checkbox" role="switch" aria-label="Confirmar antes do login" /><span></span></label>
                   </div>
                   <div class="setting-row">
                     <div class="text"><b>Fallback por clipboard</b><span>Permite colar a senha se a digitação automatizada falhar.</span></div>
-                    <label class="switch"><input id="set-clipboard-fallback" type="checkbox" /><span></span></label>
+                    <label class="switch"><input id="set-clipboard-fallback" type="checkbox" role="switch" aria-label="Fallback por clipboard" /><span></span></label>
                   </div>
-                  <div class="setting-row">
-                    <div class="text"><b>Aceitar pronto automaticamente</b><span>Observa ReadyCheck e aceita pela LCU. Requer cliente aberto.</span></div>
-                    <label class="switch"><input id="set-auto-accept" type="checkbox" /><span></span></label>
-                  </div>
-                </div>
-                <div class="settings-card">
-                  <h3>LCU local</h3>
-                  <p class="desc">Intervalo mínimo de 5 segundos. Nada é enviado para a internet.</p>
-                  <div class="setting-row">
-                    <div class="text"><b>Intervalo de consulta</b><span>Segundos entre leituras do painel.</span></div>
-                    <input id="set-lcu-poll" class="input" type="number" min="5" max="300" step="1" />
-                  </div>
-                </div>
-                <div class="settings-card">
-                  <div class="settings-head"><h3>Senha mestra</h3><span class="quiet-tag">opcional</span></div>
-                  <p class="desc" id="master-desc">O arquivo está sem senha mestra, protegido pelo DPAPI deste usuário Windows.</p>
+                </section>
+
+                <section class="settings-card" aria-labelledby="master-title">
+                  <div class="settings-head"><h2 id="master-title">Senha mestra</h2><span class="quiet-tag">opcional</span></div>
+                  <p class="desc" id="master-desc">O KINDRED está sem senha mestra, protegido pelo DPAPI deste usuário Windows.</p>
                   <p class="desc" id="remember-desc">A senha mestra não está lembrada neste dispositivo.</p>
                   <div class="settings-actions inline-actions">
                     <button type="button" id="change-master" class="btn"><span class="icon key"></span>Adicionar senha mestra</button>
                     <button type="button" id="remove-master" class="btn danger hidden"><span class="icon unlock"></span>Remover senha mestra</button>
                     <button type="button" id="forget-remember" class="btn danger hidden"><span class="icon unlock"></span>Esquecer senha lembrada</button>
                   </div>
-                </div>
-                <div class="settings-card data-card">
-                  <div class="settings-head"><h3>Arquivo local</h3><span class="quiet-tag">somente neste PC</span></div>
-                  <p class="desc">Tudo o que você vê aqui nasce da LCU local ou do seu próprio arquivo. Não há conta em servidor, telemetria ou sincronização.</p>
+                </section>
+
+                <section class="settings-card" aria-labelledby="lcu-settings-title">
+                  <h2 id="lcu-settings-title">LCU local</h2>
+                  <p class="desc">Intervalo mínimo de 5 segundos. Nada é enviado para a internet.</p>
+                  <div class="setting-row">
+                    <div class="text"><b>Intervalo de consulta</b><span>Segundos entre leituras do painel.</span></div>
+                    <input id="set-lcu-poll" class="input input-num" type="number" min="5" max="300" step="1" aria-label="Intervalo de consulta da LCU" />
+                  </div>
+                </section>
+
+                <section class="settings-card" aria-labelledby="data-title">
+                  <div class="settings-head"><h2 id="data-title">Arquivo local</h2><span class="quiet-tag">somente neste PC</span></div>
+                  <p class="desc">Tudo nasce da LCU local ou do seu próprio arquivo. Não há conta em servidor, telemetria ou sincronização.</p>
                   <code id="vault-path" class="data-path">—</code>
-                </div>
+                  <div class="settings-actions inline-actions">
+                    <button type="button" id="export-btn" class="btn"><span class="icon export"></span>Exportar</button>
+                    <button type="button" id="import-btn" class="btn"><span class="icon import"></span>Importar</button>
+                    <button type="button" id="open-data" class="btn"><span class="icon database"></span>Abrir pasta</button>
+                    <button type="button" id="lock-now-settings" class="btn danger ghost"><span class="icon lock"></span>Bloquear agora</button>
+                  </div>
+                </section>
+
                 <div class="settings-actions">
                   <button type="submit" class="btn primary"><span class="icon check"></span>Salvar preferências</button>
+                  <span id="settings-status" class="text-dim"></span>
                 </div>
               </form>
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
+        </main>
 
-      <footer class="statusbar">
-        <span class="item"><span class="icon leaf"></span><b>Fable &amp; Fang</b> <span id="app-version">0.2.0</span></span>
-        <span class="grow"></span>
-        <span class="item"><span class="icon clock"></span><span id="lcu-checked">LCU ainda não consultada</span></span>
-      </footer>
+        <footer class="statusbar">
+          <span class="item"><span class="icon spark"></span><b>KINDRED</b> <span id="app-version">0.2.0</span></span>
+          <span class="grow"></span>
+          <span id="lcu-checked" class="item"><span class="icon clock"></span>LCU não consultada</span>
+          <span class="fan-note">Projeto de fã não oficial · sem afiliação com a Riot Games</span>
+        </footer>
+      </div>
     </div>
 
     <div id="modal-root"></div>
-    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
   </div>
+  <script src="catalog.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

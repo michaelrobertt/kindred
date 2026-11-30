@@ -1,4 +1,4 @@
-# Funcionalidades — RiftVault 0.1.0
+# Funcionalidades — KINDRED 0.2.0
 
 > **Regra:** “implementado” significa que existe código no workspace e o caminho principal foi compilado/testado nesta versão. Não significa que toda variação real foi medida. Onde não houve medição real, o estado é **NÃO MEDIDO**. Nenhum item futuro é apresentado como pronto.
 
@@ -6,8 +6,9 @@
 
 - `cargo fmt --all --check`: passa.
 - `cargo clippy --all-targets --all-features -- -D warnings`: passa na raiz.
-- `cargo test`: **37 testes unitários + 1 teste de integração** (`tests/binary_strings.rs`), 0 falhas.
+- `cargo test`: **65 testes unitários + 1 teste de integração** (`tests/binary_strings.rs`), 0 falhas.
 - `cargo test --manifest-path src-tauri/Cargo.toml`: 0 testes no momento; o shell Tauri é fino.
+- E2E isolado com WebView2/CDP: nove áreas, criação e edição de conta, cópia de usuário, emblemas repetidos, automação e senha mestra.
 - `node --check ui/app.js`: passa.
 - Testes manuais: login real **1/1** (sem captcha/2FA), leitura de perfil/ranked/maestria/histórico, troca de ícone e fundo, instalador/atalho/desinstalador.
 
@@ -24,23 +25,23 @@
 | Substituição de dados ausentes por zero | **NUNCA** | Campo ausente é “desconhecido”/“sem dados” |
 | 100+ contas com lista virtualizada | **IMPLEMENTADO no código; sem benchmark publicado** | A lista renderiza apenas a janela visível |
 
-## 3. Cofre e contas
+## 3. Armazenamento local e contas
 
 | Recurso | Estado | Observação |
 |---|---|---|
-| Criar cofre com senha mestra | **IMPLEMENTADO** | Argon2id; recusa senha vazia/cofre existente |
+| Criar base local com senha mestra | **IMPLEMENTADO** | Argon2id; recusa senha vazia ou base existente |
 | Abrir com senha ou modo sem senha | **IMPLEMENTADO** | Chave de dispositivo DPAPI no modo sem senha |
-| Adicionar/editar/remover conta | **IMPLEMENTADO** | UI + CLI; remoção exige confirmação |
+| Adicionar/editar/remover conta | **IMPLEMENTADO** | UI + CLI; usuário Riot + senha; remoção exige confirmação |
 | Senha mestra opcional | **IMPLEMENTADO** | Adicionar, trocar e remover; re-cifra com backup |
 | Criptografia autenticada | **IMPLEMENTADO** | XChaCha20-Poly1305; header em AAD; versão validada |
 | Escrita atômica + backups | **IMPLEMENTADO** | Temp + sync + rename; gerações de backup |
 | ACL restrita ao usuário | **IMPLEMENTADO** | Cofre, backups e exportações; a pasta em si não é endurecida |
 | Auto-lock | **IMPLEMENTADO** | Poll de inatividade; lock sem senha é tela de privacidade |
-| Clipboard limpo | **IMPLEMENTADO** | Só limpa se o conteúdo ainda for o segredo do RiftVault; também ao bloquear/fechar |
+| Clipboard limpo | **IMPLEMENTADO** | Copiar usuário ou senha; só limpa se o conteúdo ainda for o valor copiado, também ao bloquear/fechar |
 | Import/export JSON e CSV | **IMPLEMENTADO** | Exportar sem segredos por padrão; com segredos exige confirmação |
 | Busca por rótulo/e-mail/UUID | **IMPLEMENTADO** | Rótulo duplicado exige UUID |
 | Sincronizar conta com a LCU | **IMPLEMENTADO** | Exige vínculo por hash do PUUID; não vincula ao Riot ID |
-| Lembrar senha mestra via DPAPI | **PARCIAL** | Módulo e setting existem; a UI não oferece o fluxo de “lembrar” nesta versão |
+| Lembrar senha mestra via DPAPI | **PARCIAL** | Fluxo na tela de desbloqueio e setting existem; falta medir reabertura após reinício |
 
 ## 4. Identidade visual
 
@@ -67,6 +68,10 @@
 | Abrir Riot/League | **IMPLEMENTADO** | `launch`/botões; não mede sucesso do login |
 | Logout | **IMPLEMENTADO** | Exige confirmação |
 | Aceitar partida | **IMPLEMENTADO, opt-in** | Só age em `ReadyCheck`; sem auto-honor/requeue |
+| Automação de pick/ban | **IMPLEMENTADO; seleção real NÃO MEDIDA** | Trava mestre; hover por padrão, confirmação só no turno do jogador |
+| Prioridades por rota e fallback | **IMPLEMENTADO** | Cada rota tem lista ordenada; fallback preenche autofill |
+| Estado ao vivo do champ select | **IMPLEMENTADO** | Fase, campeão, ação, turno e timer da LCU |
+| Log local da automação | **IMPLEMENTADO** | Registra decisões e erros sem token da LCU |
 | Status personalizado | **IMPLEMENTADO** | LCU local |
 | Injeção de plugin/PenguLoader | **AUSENTE** | Não baixa, não carrega, não altera binários |
 | Riot API oficial | **AUSENTE** | Nenhuma chave, nenhuma chamada remota |
@@ -77,7 +82,7 @@
 
 | Recurso | Estado | Observação |
 |---|---|---|
-| Instalador x64 por usuário | **IMPLEMENTADO localmente** | Inno Setup; um atalho na área de trabalho + menu Iniciar + desinstalador |
+| Instalador x64 por usuário | **IMPLEMENTADO localmente** | NSIS; um atalho na área de trabalho + menu Iniciar + desinstalador |
 | ZIP portátil | **IMPLEMENTADO** | App desktop, CLI, README e LICENSE |
 | SHA-256 | **IMPLEMENTADO** | `SHA256SUMS.txt` gerado no build |
 | Assinatura Authenticode | **AUSENTE** | SmartScreen pode avisar; conferir hash |
@@ -88,7 +93,8 @@
 
 - RSO real, captcha, 2FA, DPI >100%, Windows 11 e monitores mistos **não foram medidos**.
 - A escrita de itens não possuídos depende da LCU; não há garantia de aceitação.
-- A seleção de crest/emblema não está implementada.
+- A troca de banner preserva o crest/emblema atual; a seleção visual de crest não está exposta.
+- Automação de pick/ban não foi confirmada em uma seleção real; o modo hover é o padrão.
 - Não há benchmark de 100+ contas nem de memória do webview.
 - O instalador não é assinado.
 - Automação pode contrariar os Termos da Riot; use por sua conta e risco.

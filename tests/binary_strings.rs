@@ -74,7 +74,7 @@ fn binary_has_no_secret_markers() {
     }
 
     assert!(
-        strings.iter().any(|value| value.contains("RiftVault")),
+        strings.iter().any(|value| value.contains("KINDRED")),
         "a extração de strings não encontrou o nome do produto; teste inválido"
     );
 }

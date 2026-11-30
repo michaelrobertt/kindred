@@ -97,14 +97,14 @@ impl VaultSession {
         self.unlocked
             .as_ref()
             .map(UnlockedVault::has_master_password)
-            .ok_or(Error::Invalid("vault bloqueada"))
+            .ok_or(Error::Invalid("KINDRED bloqueado"))
     }
 
     pub fn disable_password(&mut self) -> Result<()> {
         let unlocked = self
             .unlocked
             .as_mut()
-            .ok_or(Error::Invalid("vault bloqueada"))?;
+            .ok_or(Error::Invalid("KINDRED bloqueado"))?;
         unlocked.disable_password()
     }
 
@@ -127,7 +127,7 @@ impl VaultSession {
         self.unlocked
             .as_ref()
             .map(UnlockedVault::payload)
-            .ok_or(Error::Invalid("vault bloqueada"))
+            .ok_or(Error::Invalid("KINDRED bloqueado"))
     }
 
     pub fn accounts(&self) -> Result<&[Account]> {
@@ -142,7 +142,7 @@ impl VaultSession {
         let unlocked = self
             .unlocked
             .as_mut()
-            .ok_or(Error::Invalid("vault bloqueada"))?;
+            .ok_or(Error::Invalid("KINDRED bloqueado"))?;
         let result = f(unlocked.payload_mut());
         Ok(result)
     }
@@ -151,7 +151,7 @@ impl VaultSession {
         let unlocked = self
             .unlocked
             .as_mut()
-            .ok_or(Error::Invalid("vault bloqueada"))?;
+            .ok_or(Error::Invalid("KINDRED bloqueado"))?;
         unlocked.save()?;
         self.touch();
         Ok(())
@@ -161,7 +161,7 @@ impl VaultSession {
         let unlocked = self
             .unlocked
             .as_mut()
-            .ok_or(Error::Invalid("vault bloqueada"))?;
+            .ok_or(Error::Invalid("KINDRED bloqueado"))?;
         unlocked.change_password(new_password)
     }
 }

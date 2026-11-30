@@ -7,11 +7,11 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("JSON inválido: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("formato da vault inválido: {0}")]
+    #[error("formato dos dados locais inválido: {0}")]
     InvalidVault(&'static str),
-    #[error("senha mestra incorreta ou vault corrompida")]
+    #[error("senha mestra incorreta ou dados locais corrompidos")]
     Unlock,
-    #[error("versão de vault não suportada: {0}")]
+    #[error("versão dos dados locais não suportada: {0}")]
     UnsupportedVault(u32),
     #[error("parâmetros de KDF fora dos limites de segurança")]
     KdfBounds,

@@ -9,7 +9,7 @@ fn main() {
     let state = match AppState::new() {
         Ok(state) => state,
         Err(error) => {
-            eprintln!("Fable & Fang não iniciou: {error}");
+            eprintln!("KINDRED não iniciou: {error}");
             std::process::exit(1);
         }
     };
@@ -40,6 +40,7 @@ fn main() {
             commands::remove_master_password,
             commands::forget_remembered_password,
             commands::copy_password,
+            commands::copy_username,
             commands::sync_account,
             commands::login_account,
             commands::logout_riot,
@@ -65,6 +66,17 @@ fn main() {
             commands::live_asset_data,
             commands::live_profile_banners,
             commands::live_set_regalia_banner,
+            commands::live_champ_select_state,
+            commands::live_champ_select_action,
+            commands::live_dodge_champ_select,
+            commands::live_restart_client_ux,
+            commands::live_set_presence,
+            commands::live_friends,
+            commands::live_remove_friend,
+            commands::live_remove_all_friends,
+            commands::live_challenge_tokens,
+            commands::live_set_challenge_tokens,
+            commands::live_set_challenge_level,
             commands::open_data_folder,
         ])
         .on_window_event(|window, event| {
@@ -76,5 +88,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("falha ao iniciar Fable & Fang");
+        .expect("falha ao iniciar KINDRED");
 }

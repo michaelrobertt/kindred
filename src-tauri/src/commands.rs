@@ -60,10 +60,7 @@ impl AppState {
             match remember::load() {
                 Ok(Some(password)) => {
                     let mut candidate = VaultSession::new(path.clone());
-                    candidate
-                        .unlock(password.expose())
-                        .ok()
-                        .map(|_| candidate)
+                    candidate.unlock(password.expose()).ok().map(|_| candidate)
                 }
                 _ => None,
             }
@@ -214,7 +211,7 @@ fn require_session(inner: &mut Inner) -> Result<&mut VaultSession, String> {
     inner
         .session
         .as_mut()
-        .ok_or_else(|| "cofre bloqueado".to_owned())
+        .ok_or_else(|| "KINDRED bloqueado".to_owned())
 }
 
 fn status_for(path: &Path, inner: &mut Inner) -> VaultStatus {
@@ -250,7 +247,7 @@ fn status_for(path: &Path, inner: &mut Inner) -> VaultStatus {
     }
 }
 
-/// Mantém o arquivo "lembrar" e a preferência coerentes com o cofre.
+/// Mantém o arquivo "lembrar" e a preferência coerentes com os dados locais.
 /// Falha de DPAPI não derruba o desbloqueio: o status reporta o estado real.
 fn sync_remember(session: &mut VaultSession, password: Option<&str>, requested: Option<bool>) {
     if !session.has_master_password().unwrap_or(false) {
@@ -583,7 +580,7 @@ pub async fn remove_master_password(
         let current = Zeroizing::new(current_password);
         let session = require_session(inner)?;
         if !session.has_master_password().map_err(error_text)? {
-            return Err("o cofre já está sem senha mestra".to_owned());
+            return Err("o KINDRED já está sem senha mestra".to_owned());
         }
         let path = session.path().to_path_buf();
         let mut check = VaultSession::new(path);
@@ -640,6 +637,43 @@ pub async fn copy_password(
         inner.clipboard = Some(secret.clone());
         if seconds > 0 {
             let value = secret.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(seconds));
+                clear_clipboard(value.as_str());
+            });
+        }
+        Ok(ClipboardResult { seconds })
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn copy_username(
+    state: State<'_, AppState>,
+    account_id: String,
+) -> Result<ClipboardResult, String> {
+    let inner = state.inner.clone();
+    run_blocking(inner, move |inner| {
+        let id = parse_id(&account_id)?;
+        let (username, seconds) = {
+            let session = require_session(inner)?;
+            let account = session.account(id).map_err(error_text)?;
+            let seconds = session
+                .payload()
+                .map_err(error_text)?
+                .settings
+                .clipboard_clear_seconds;
+            (Zeroizing::new(account.email.clone()), seconds)
+        };
+        let mut clipboard =
+            arboard::Clipboard::new().map_err(|_| "clipboard indisponível".to_owned())?;
+        clipboard
+            .set_text(username.as_str())
+            .map_err(|_| "não foi possível copiar para o clipboard".to_owned())?;
+        drop(clipboard);
+        inner.clipboard = Some(username.clone());
+        if seconds > 0 {
+            let value = username.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_secs(seconds));
                 clear_clipboard(value.as_str());
@@ -941,9 +975,7 @@ pub async fn live_champion_visuals() -> Result<Vec<lcu::live::ChampionVisual>, S
 }
 
 #[tauri::command]
-pub async fn live_champion_skins(
-    champion_id: u64,
-) -> Result<Vec<lcu::live::SkinVisual>, String> {
+pub async fn live_champion_skins(champion_id: u64) -> Result<Vec<lcu::live::SkinVisual>, String> {
     tauri::async_runtime::spawn_blocking(move || lcu::live::champion_skins(champion_id))
         .await
         .map_err(|error| format!("falha interna: {error}"))?
@@ -969,6 +1001,102 @@ pub async fn live_profile_banners() -> Result<lcu::live::ProfileBanners, String>
 #[tauri::command]
 pub async fn live_set_regalia_banner(banner_type: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || lcu::live::set_regalia_banner(banner_type))
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_champ_select_state() -> Result<lcu::live::ChampSelectState, String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::champ_select_state)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_champ_select_action(
+    action_id: i64,
+    champion_id: i64,
+    complete: bool,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lcu::live::champ_select_action(action_id, champion_id, complete)
+    })
+    .await
+    .map_err(|error| format!("falha interna: {error}"))?
+    .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_dodge_champ_select() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::dodge_champ_select)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_restart_client_ux() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::restart_client_ux)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_set_presence(availability: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || lcu::live::set_presence(&availability))
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_friends() -> Result<Vec<lcu::live::FriendSummary>, String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::friends)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_remove_friend(friend_id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || lcu::live::remove_friend(&friend_id))
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_remove_all_friends() -> Result<u32, String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::remove_all_friends)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_challenge_tokens() -> Result<lcu::live::ChallengeTokens, String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::challenge_tokens)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_set_challenge_tokens(
+    ids: Vec<u64>,
+) -> Result<lcu::live::ChallengeTokens, String> {
+    tauri::async_runtime::spawn_blocking(move || lcu::live::set_challenge_tokens(ids))
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_set_challenge_level(level: String, points: u64) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || lcu::live::set_challenge_level(&level, points))
         .await
         .map_err(|error| format!("falha interna: {error}"))?
         .map_err(error_text)

@@ -16,7 +16,7 @@ use crate::vault::crypto;
 use crate::vault::format::{KdfHeader, KeyWrap, VaultEnvelope, DEVICE_KEY_ALGORITHM};
 use crate::vault::VaultKey;
 
-/// Limite defensivo para o envelope. O maior cofre real tem alguns KiB;
+/// Limite defensivo para o envelope. A maior base local real tem alguns KiB;
 /// qualquer arquivo muito maior é lixo ou tentativa de exaustão de memória.
 pub const MAX_ENVELOPE_BYTES: u64 = 1024 * 1024;
 
@@ -28,7 +28,7 @@ impl Vault {
             return Err(Error::Invalid("a senha mestra não pode ser vazia"));
         }
         if path.exists() {
-            return Err(Error::Invalid("a vault já existe; use unlock"));
+            return Err(Error::Invalid("os dados locais já existem; use unlock"));
         }
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
@@ -47,11 +47,11 @@ impl Vault {
         })
     }
 
-    /// Cria um cofre sem senha mestra: a chave aleatória é selada pelo DPAPI
+    /// Cria uma base local sem senha mestra: a chave aleatória é selada pelo DPAPI
     /// do usuário Windows atual. O conteúdo continua cifrado em repouso.
     pub fn create_device(path: &Path, payload: VaultPayload) -> Result<UnlockedVault> {
         if path.exists() {
-            return Err(Error::Invalid("a vault já existe; use unlock"));
+            return Err(Error::Invalid("os dados locais já existem; use unlock"));
         }
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
@@ -76,7 +76,7 @@ impl Vault {
         let wrap = envelope
             .key_wrap
             .as_ref()
-            .ok_or(Error::InvalidVault("a vault exige senha mestra"))?;
+            .ok_or(Error::InvalidVault("o KINDRED exige senha mestra"))?;
         let blob = B64.decode(wrap.blob_b64.as_bytes())?;
         let plain = Zeroizing::new(dpapi::unprotect_vault_key(&blob)?);
         let key = VaultKey::from_bytes(&plain)?;
@@ -101,14 +101,14 @@ impl Vault {
         })
     }
 
-    /// Abre sem saber de antemão se o cofre usa senha mestra ou DPAPI.
+    /// Abre sem saber de antemão se a base local usa senha mestra ou DPAPI.
     /// A senha só é exigida quando o envelope não tem 'key_wrap'.
     pub fn open_auto(path: &Path, password: Option<&str>) -> Result<UnlockedVault> {
         let envelope = read_envelope(path)?;
         if envelope.key_wrap.is_some() {
             Self::open_device(path)
         } else {
-            let password = password.ok_or(Error::InvalidVault("a vault exige senha mestra"))?;
+            let password = password.ok_or(Error::InvalidVault("o KINDRED exige senha mestra"))?;
             Self::open(path, password)
         }
     }
@@ -124,7 +124,7 @@ impl Vault {
     }
 
     /// Informa se algum envelope legível exige senha. Serve para o CLI não
-    /// pedir senha a um cofre de dispositivo (e não travar em stdin).
+    /// pedir senha a uma base local de dispositivo (e não travar em stdin).
     pub fn any_requires_password(path: &Path) -> Result<bool> {
         let mut found = false;
         for candidate in Self::candidates(path) {
@@ -145,7 +145,7 @@ impl Vault {
         }
     }
 
-    /// Recupera o cofre mais novo que ainda abre, restaurando o principal de
+    /// Recupera a base local mais nova que ainda abre, restaurando o principal de
     /// forma atômica. Devolve também o caminho de onde o conteúdo veio.
     pub fn recover(path: &Path, password: Option<&str>) -> Result<(UnlockedVault, PathBuf)> {
         let mut last_error = None;
@@ -264,7 +264,7 @@ fn wrap_device_key(key: &VaultKey) -> Result<KeyWrap> {
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path
         .parent()
-        .ok_or(Error::Invalid("caminho da vault sem pasta pai"))?;
+        .ok_or(Error::Invalid("caminho dos dados locais sem pasta pai"))?;
     fs::create_dir_all(parent)?;
     let name = path
         .file_name()

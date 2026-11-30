@@ -1,4 +1,4 @@
-# Capacidades e evidências — RiftVault 0.1.0
+# Capacidades e evidências — KINDRED 0.2.0
 
 > **O que este documento é:** o que o produto faz hoje e o que foi realmente medido nesta máquina Windows 10 22H2 (build 19045, x64). Não é roadmap nem benchmark.
 > **Data da revisão:** 2026-11-30. **Regra:** ausência de medição aparece como **NÃO MEDIDO**; ausência de código aparece como **NÃO IMPLEMENTADO**.
@@ -6,20 +6,21 @@
 
 ## 1. Produto
 
-RiftVault é um app desktop Tauri 2 com núcleo Rust e interface HTML/CSS/ESM local. O cofre de contas é um módulo; a tela inicial é o painel ao vivo do League.
+KINDRED é um app desktop Tauri 2 com núcleo Rust e interface HTML/CSS/ESM local. As contas são um módulo; a tela inicial é o painel ao vivo do League.
 
 | Área | Estado | Evidência |
 |---|---|---|
 | App desktop Tauri para Windows x64 | **IMPLEMENTADO** | `src-tauri/`, build MSVC; UI embutida via `frontendDist` |
-| Cofre cifrado com ou sem senha mestra | **IMPLEMENTADO** | Argon2id + XChaCha20-Poly1305; chave de dispositivo de 32 bytes protegida por DPAPI quando não há senha |
+| Base local cifrada com ou sem senha mestra | **IMPLEMENTADO** | Argon2id + XChaCha20-Poly1305; chave de dispositivo de 32 bytes protegida por DPAPI quando não há senha |
 | Contas com Riot ID, servidor, nível, elo e proveniência | **IMPLEMENTADO** | `src/model.rs`, `src/service.rs`, UI de contas |
 | Sincronização LCU por conta | **IMPLEMENTADO** | `src/lcu/sync.rs`; vínculo por hash do PUUID, não por Riot ID |
+| Automação de pick/ban | **IMPLEMENTADO; seleção real NÃO MEDIDA** | Prioridades por rota, fallback, hover/confirmar e trava mestre; validado por testes e interface |
 | Login automatizado no Riot Client | **IMPLEMENTADO, com 1 medição real** | `src/login/`; uma tentativa autorizada terminou com a home do Riot; sem captcha/2FA nessa amostra |
 | RSO local | **EXPERIMENTAL** | Código e testes com LCU falsa; não medido em conta real nesta revisão |
 | Identidade visual do perfil | **IMPLEMENTADO; escrita real parcialmente medida** | Ícone e fundo via LCU; banners com preservação de crest; ver §3 |
 | Importação/exportação JSON e CSV | **IMPLEMENTADO** | `src/transfer.rs`; CSV protegido contra injeção de fórmula |
 | CLI | **IMPLEMENTADO** | `riftvault init/add/edit/list/show/set-password/remove/pass/sync/login/logout/launch/export/import/backup/doctor/settings` |
-| Instalador e portátil | **IMPLEMENTADO localmente** | Inno Setup por usuário, um atalho na área de trabalho; ZIP com app + CLI + README + LICENSE |
+| Instalador e portátil | **IMPLEMENTADO localmente** | NSIS por usuário, um atalho na área de trabalho; ZIP com app + CLI + README + LICENSE |
 | Telemetria / nuvem | **AUSENTE POR DESIGN** | Nenhum cliente de analytics; CSP restritiva; LCU apenas em loopback |
 
 ## 2. Medições reais da LCU
@@ -28,6 +29,7 @@ Medições feitas antes da redesign, no cliente desta máquina, com redaction:
 
 - Summoner nível **94**, ícone **6481**, Riot ID presente; `displayName` vazio no endpoint.
 - **165** campeões possuídos e **110** entradas de maestria.
+- Após o redesign: **173** campeões canônicos, **232** amigos e **353** tokens de desafio no catálogo; três slots de emblema com suporte a tokens repetidos.
 - Histórico: **6** partidas, no formato aninhado `games.games`.
 - Solo/Duo **EMERALD I, 65 LP, 17V/19D**; Flex **EMERALD I, 85 LP, 32V/18D**.
 - Fase observada: **Lobby** e **ReadyCheck** em sessões distintas.
@@ -62,4 +64,4 @@ Endpoints usados para perfil: `/lol-summoner/v1/current-summoner`, `/lol-summone
 
 ## 5. Testes executados
 
-`cargo fmt --all --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test` e `node --check ui/app.js` passaram no workspace. A suíte raiz soma **37 testes unitários + 1 teste de integração de strings do binário**; há ainda testes de comandos Tauri (0 no momento). Isso não substitui os testes manuais de instalador, login e escrita cosmética.
+`cargo fmt --all --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test` e `node --check ui/app.js` passaram no workspace. A suíte raiz soma **65 testes unitários + 1 teste de integração de strings do binário**; há ainda testes de comandos Tauri (0 no momento). Isso não substitui os testes manuais de instalador, login e escrita cosmética.

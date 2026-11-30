@@ -1,6 +1,6 @@
 {
-  "name": "@riftvault/icons",
-  "style": "riftvault-line",
+  "name": "@kindred/icons",
+  "style": "kindred-line",
   "framework": "svg",
   "grid": 24,
   "icons": [
