@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">RiftVault</title>
+  <desc id="desc">Cofre circular verde sobre um quadrado escuro arredondado.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#171d24"/>
+      <stop offset="1" stop-color="#090d12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3fb950" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#3fb950" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="28" y="28" width="968" height="968" rx="166" fill="url(#bg)" stroke="#29313a" stroke-width="12"/>
+  <circle cx="512" cy="542" r="322" fill="url(#glow)"/>
+  <circle cx="512" cy="512" r="280" fill="none" stroke="#3fb950" stroke-width="42"/>
+  <circle cx="512" cy="512" r="202" fill="none" stroke="#2e8b3d" stroke-width="16" opacity=".92"/>
+  <g fill="#e6edf3">
+    <circle cx="284" cy="284" r="17"/>
+    <circle cx="740" cy="284" r="17"/>
+    <circle cx="284" cy="740" r="17"/>
+    <circle cx="740" cy="740" r="17"/>
+  </g>
+  <g stroke="#3fb950" stroke-width="34" stroke-linecap="round">
+    <path d="M512 512V226"/>
+    <path d="M512 512l248 143"/>
+    <path d="M512 512L264 655"/>
+  </g>
+  <circle cx="512" cy="512" r="86" fill="#0d1117" stroke="#3fb950" stroke-width="24"/>
+  <circle cx="512" cy="512" r="18" fill="#e6edf3"/>
+</svg>

@@ -1,0 +1,61 @@
+# Privacidade — RiftVault 0.1.0
+
+> **Status:** política da versão **0.1.0** (2026-11-30). O RiftVault é local-first: **sem conta de nuvem, sem telemetria, sem anúncios e sem update checker**.
+
+## 1. Resumo
+
+- **Zero telemetria.** Nenhum evento, métrica, identificador de instalação, crash dump remoto ou analytics.
+- **Sem nuvem.** O cofre não é sincronizado entre máquinas; não há login de usuário do RiftVault.
+- **Rede apenas local.** O app fala com a LCU do Riot Client/League em `127.0.0.1`, na porta lida do lockfile. Não há chamada para a internet no código do app.
+- **Ações explícitas.** Importar, exportar, abrir o Riot/League, iniciar login e copiar uma senha são atos do usuário. O clipboard no login é opt-in.
+- **Assets locais.** Ícones, skins, banners e splashes vêm da LCU local; nenhuma imagem é baixada de CDN.
+
+## 2. Dados tratados
+
+| Dado | Onde fica | Finalidade | Observação |
+|---|---|---|---|
+| E-mail da conta Riot | Cofre cifrado | Identificar a conta | Pode ser mascarado na lista |
+| Senha da conta Riot | Cofre cifrado | Login | Nunca exibida, logada ou exportada por padrão |
+| Senha mestra | Memória | Abrir o cofre | Não é gravada em claro |
+| Rótulo, notas e tags | Cofre cifrado | Organização | Podem conter dados pessoais escritos pelo usuário |
+| Riot ID, servidor, nível | Cofre cifrado | Exibição e sync | Proveniência por campo |
+| Elo Solo/Flex, LP, V/D | Cofre cifrado | Exibição | `queueMap` da LCU |
+| SHA-256 do PUUID | Cofre cifrado | Impedir sync cruzado | PUUID bruto não é persistido |
+| Timestamps | Cofre cifrado | Estado e staleness | — |
+| Lockfile password | Memória | Autenticar na LCU local | Não persistida pelo app |
+| `remember.bin` | `%LOCALAPPDATA%\RiftVault\RiftVault\config\remember.bin` | Desbloqueio futuro | DPAPI; **não integrado ao login nesta versão** |
+| Backups | Ao lado do cofre / `data\backups` | Recuperação | Mesma cifra; ACL restrita |
+| Exportações JSON/CSV | Caminho escolhido | Portabilidade | Texto claro; segredos só com opção explícita |
+| Dados da LCU em memória | Processo | Exibição/sync | Descartados ao final; sujeitos à memória do SO |
+
+O app **não** lê `RiotGamesPrivateSettings.yaml`, logs do League, cookies `tdid`, tokens de sessão ou arquivos de histórico do cliente.
+
+## 3. Rede
+
+| Destino | Quando | O que trafega |
+|---|---|---|
+| `https://127.0.0.1:<porta>` (LCU do Riot) | Login RSO experimental/leitura de sessão | `username`, `password`, `platformId` somente se o backend RSO for usado; Basic local |
+| `https://127.0.0.1:<porta>` (LCU do League) | Sync, perfil, maestria, partidas, ferramentas | GET/PUT/POST locais e Basic do lockfile |
+| Janela do Riot Client (UIA/`SendInput`, não é rede) | Login por UI | E-mail/senha digitados no formulário local; nenhum socket do RiftVault |
+| Internet | **Nunca pelo RiftVault** | Nada |
+
+- Não há CDN, fonte remota, analytics, crash reporter, update checker ou anúncio.
+- O certificado self-signed da LCU é aceito no cliente dedicado; ver [SECURITY.md](SECURITY.md).
+- No login por UI, o Riot Client faz a conexão externa; o RiftVault apenas digita na janela local.
+- A afirmação de “rede apenas local” vem da leitura do código, não de captura de tráfego independente.
+
+## 4. Telemetria e rastreamento
+
+Não há telemetria de nenhum tipo: sem identificador de instalação, eventos de uso, contagem de contas, versão do Windows, crash dump remoto ou opt-in escondido. Não há cookies, fingerprint ou publicidade.
+
+## 5. Retenção e exclusão
+
+- Contas e configurações ficam no cofre até o usuário removê-las ou apagar a pasta de dados.
+- Backups rotacionam; o usuário pode apagá-los manualmente.
+- Exportações ficam onde o usuário escolher e não são apagadas pelo app.
+- Desinstalar o app **não** apaga o cofre nem os dados em `%LOCALAPPDATA%\RiftVault`; isso é intencional para evitar perda. Para apagar tudo, feche o app e remova a pasta manualmente após exportar o que precisar.
+- A CLI `riftvault doctor` diagnostica caminhos e permissões sem abrir o cofre.
+
+## 6. Contato
+
+Dúvidas de privacidade: abra uma issue no repositório, sem incluir credenciais, tokens ou Riot IDs completos.

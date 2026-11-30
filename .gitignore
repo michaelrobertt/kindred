@@ -1,0 +1,44 @@
+# Rust build output
+/target/
+/src-tauri/target/
+**/*.rs.bk
+*.pdb
+*.ilk
+
+# Release output
+/dist/
+/installer/Output/
+
+# Node/Tauri CLI
+/node_modules/
+
+# IDEs and OS files
+.vs/
+.vscode/
+.idea/
+*.user
+Thumbs.db
+.DS_Store
+
+# Ferramentas locais e rascunhos de ícones
+/.tools/
+/.icon-work/
+
+# Rascunhos de UI e recon (nunca versionar dados locais)
+/rv-*.png
+/rv-tree.json
+/RECON.md
+/recon/
+/rv-ref/
+/rv-data-backup/
+__pycache__/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Local secrets (never commit)
+.env
+.env.*
+*.pfx
+*.snk

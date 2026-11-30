@@ -1,0 +1,104 @@
+{
+  "name": "riftvault-line",
+  "grid": 24,
+  "live": 20,
+  "paint": "stroke",
+  "stroke": {
+    "width": 1.8,
+    "linecap": "round",
+    "linejoin": "round"
+  },
+  "radius": {
+    "outer": 4,
+    "inner": 2
+  },
+  "prefix": "rv",
+  "tones": {
+    "line": {
+      "fallback": "currentColor"
+    }
+  },
+  "palette": {
+    "light": {
+      "default": {
+        "line": "#6E7681"
+      },
+      "hover": {
+        "line": "#24292F"
+      },
+      "active": {
+        "line": "#1A7F37"
+      },
+      "disabled": {
+        "line": "#B6BEC8"
+      }
+    },
+    "dark": {
+      "default": {
+        "line": "#8B949E"
+      },
+      "hover": {
+        "line": "#C9D1D9"
+      },
+      "active": {
+        "line": "#3FB950"
+      },
+      "disabled": {
+        "line": "#484F58"
+      }
+    }
+  },
+  "sizes": [
+    16,
+    20,
+    24,
+    32
+  ],
+  "darkMode": "class",
+  "darkSelector": [
+    ".dark"
+  ],
+  "rendering": "geometricPrecision",
+  "primaryCheck": true,
+  "context": {
+    "font": "Inter, Segoe UI, sans-serif",
+    "radius": 8,
+    "brand": "#3FB950",
+    "onBrand": "#061409",
+    "surface": "#FFFFFF",
+    "sidebar": "#F6F8FA",
+    "text": "#24292F",
+    "border": "#D0D7DE",
+    "surfaceDark": "#171D24",
+    "sidebarDark": "#0D1117",
+    "textDark": "#E6EDF3",
+    "borderDark": "#29313A"
+  },
+  "rationale": [
+    {
+      "decision": "traço de 1,8 em grade 24",
+      "because": "a GUI usa tipografia 11-23 px e bordas de 1 px; 1,8 mantém peso consistente em 16-24 px sem competir com o texto",
+      "source": "src/gui/theme.rs:28-49"
+    },
+    {
+      "decision": "cantos 4/2 e caps redondos",
+      "because": "a interface usa raios 8-10 px e botões arredondados; a escala 24 px corresponde a ~3-4",
+      "source": "src/gui/theme.rs:59-95"
+    },
+    {
+      "decision": "verde #3FB950 como tom ativo",
+      "because": "é o ACCENT exato do tema dark da GUI",
+      "source": "src/gui/theme.rs:18"
+    },
+    {
+      "decision": "cinza #8B949E como tom padrão no escuro",
+      "because": "é o MUTED exato usado em rótulos secundários",
+      "source": "src/gui/theme.rs:17"
+    },
+    {
+      "decision": "fundo escuro #171D24 / #0D1117",
+      "because": "PANEL e BG_DEEP do tema",
+      "source": "src/gui/theme.rs:11-13"
+    }
+  ]
+}

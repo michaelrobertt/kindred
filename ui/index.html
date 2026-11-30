@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>RiftVault</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="suite.css" />
+  <link rel="stylesheet" href="rift.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="boot" class="boot">
+      <div class="boot-mark"><img src="assets/branding/riftvault-icon.svg" alt="" /></div>
+      <div class="spinner" aria-label="Carregando"></div>
+      <span>Iniciando o RiftVault…</span>
+    </div>
+
+    <section id="lock" class="lock-screen hidden" aria-labelledby="lock-title">
+      <div class="lock-card">
+        <div class="lock-brand">
+          <img src="assets/branding/riftvault-icon.svg" alt="" />
+          <div>
+            <h1>RiftVault</h1>
+            <p id="lock-subtitle">Seu QG no League of Legends</p>
+          </div>
+        </div>
+        <form id="lock-form" class="form-stack" autocomplete="off">
+          <div>
+            <h2 id="lock-title" style="margin:0 0 4px;font-size:17px">Abrir RiftVault</h2>
+            <p id="lock-desc" class="hint">Contas, campeões, partidas e ferramentas em um só lugar.</p>
+          </div>
+          <div id="master-toggle-row" class="lock-choice hidden">
+            <label class="check"><input id="use-master" type="checkbox" /><span>Proteger com senha mestra (opcional)</span></label>
+            <p class="hint">Sem senha, o cofre abre direto e a chave fica selada pelo Windows (DPAPI). Com senha, é preciso digitá-la a cada abertura.</p>
+          </div>
+          <div id="master-fields" class="form-stack hidden">
+            <div class="field">
+              <label for="lock-password">Senha mestra</label>
+              <div class="input-wrap">
+                <input id="lock-password" class="input" type="password" autocomplete="current-password" spellcheck="false" />
+                <button type="button" class="icon-btn" id="toggle-lock-password" aria-label="Mostrar senha"><span class="icon unlock"></span></button>
+              </div>
+            </div>
+            <div class="field hidden" id="lock-confirm-field">
+              <label for="lock-confirm">Confirmar senha mestra</label>
+              <input id="lock-confirm" class="input" type="password" autocomplete="new-password" spellcheck="false" />
+            </div>
+            <div id="lock-strength" class="hint"></div>
+          </div>
+          <div id="lock-error" class="error-text" role="alert"></div>
+          <button id="lock-submit" class="btn primary wide" type="submit">Abrir RiftVault</button>
+          <div class="lock-actions">
+            <button id="lock-alt" class="btn ghost wide hidden" type="button"></button>
+          </div>
+          <div class="lock-foot">
+            <span class="seal"><span class="icon shield"></span><span id="lock-seal">Cofre local, sem nuvem</span></span>
+            <span id="lock-version">v0.1.0</span>
+          </div>
+        </form>
+      </div>
+      <aside class="lock-side">
+        <div class="eyebrow">Companion local</div>
+        <h2>O League inteiro,<br />sem sair do seu PC.</h2>
+        <p>RiftVault reúne o essencial da sua sessão: contas, elo, campeões, histórico e ferramentas do cliente. Sem telemetria, sem login em servidor de terceiros.</p>
+        <div class="claim"><span class="icon monitor"></span><span>Painel ao vivo com fase do cliente, lobby e champ select.</span></div>
+        <div class="claim"><span class="icon trophy"></span><span>Elo, pool de campeões e últimas partidas direto da LCU local.</span></div>
+        <div class="claim"><span class="icon accounts"></span><span>Contas cifradas em repouso; senha mestra é opcional.</span></div>
+
+    </section>
+
+    <div id="shell" class="shell hidden">
+      <header class="topbar">
+        <div class="brand">
+          <img src="assets/branding/riftvault-icon.svg" alt="" />
+          <b>RIFTVault</b>
+        </div>
+        <nav class="main-nav" aria-label="Navegação principal">
+          <button class="nav-btn active" data-view="dashboard">Visão geral</button>
+          <button class="nav-btn" data-view="champions">Campeões</button>
+          <button class="nav-btn" data-view="matches">Partidas</button>
+          <button class="nav-btn" data-view="accounts">Contas</button>
+          <button class="nav-btn" data-view="tools">Ferramentas</button>
+        </nav>
+        <div class="top-right">
+          <span id="lcu-league" class="pill off" title="Cliente do League"><span class="dot"></span>Cliente fechado</span>
+          <button id="settings-nav" class="nav-btn icon-btn-nav" data-view="settings" title="Preferências" aria-label="Preferências"><span class="icon settings"></span></button>
+          <button id="lock-now" class="btn small ghost icon-only" title="Ocultar o RiftVault" aria-label="Ocultar o RiftVault"><span class="icon lock"></span></button>
+        </div>
+        <span id="crumb" class="crumb sr-only">Visão geral</span>
+      </header>
+
+      <main class="main">
+        <section id="view-dashboard" class="view">
+          <div class="page">
+            <div class="page-head dash-head">
+              <div class="dash-art" id="dash-art" aria-hidden="true"></div>
+              <div class="dash-copy">
+                <div class="eyebrow">Sessão ao vivo</div>
+                <h1 id="dash-title">Seu QG no League</h1>
+                <p id="dash-sub">Abra o cliente para carregar o painel. Os dados vêm da LCU local deste computador.</p>
+              </div>
+              <div class="head-actions">
+                <button id="dash-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
+                <button id="dash-accept" class="btn primary hidden"><span class="icon check"></span>Aceitar partida</button>
+              </div>
+            </div>
+
+            <div class="dash-grid">
+              <section class="card live-card">
+                <div class="card-head">
+                  <div><span class="card-kicker">Cliente</span><h2 id="live-phase">Desconectado</h2></div>
+                  <span id="live-dot" class="status-dot off"></span>
+                </div>
+                <img class="live-watermark" src="assets/branding/riftvault-icon.svg" alt="" />
+                <div id="live-body" class="live-body">
+                  <div class="empty compact">Nenhum cliente League detectado. Abra o League of Legends para ativar o painel.</div>
+                </div>
+              </section>
+              <section class="card rank-card">
+                <div class="card-head"><div><span class="card-kicker">Ranqueada Solo</span><h2 id="dash-solo">—</h2></div><span class="icon trophy rank-icon"></span></div>
+                <div id="dash-solo-meta" class="rank-meta">Sem dados</div>
+                <div class="rank-bar"><span id="dash-solo-bar"></span></div>
+                <div class="rank-split">
+                  <div><span>Flex</span><b id="dash-flex">—</b><small id="dash-flex-meta"></small></div>
+                  <div><span>Conta</span><b id="dash-account">—</b><small id="dash-account-meta">Nenhuma conta vinculada</small></div>
+                </div>
+              </section>
+            </div>
+
+            <div class="suite-grid">
+              <section class="card">
+                <div class="card-head"><div><span class="card-kicker">Seu pool</span><h2>Campeões com mais maestria</h2></div><button class="btn small ghost" data-view="champions">Ver todos<span class="icon chevron"></span></button></div>
+                <div id="dash-champions" class="mini-champs"><div class="empty compact">Sem dados de campeões.</div></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><span class="card-kicker">Histórico</span><h2>Últimas partidas</h2></div><button class="btn small ghost" data-view="matches">Ver histórico<span class="icon chevron"></span></button></div>
+                <div id="dash-matches" class="mini-matches"><div class="empty compact">Sem partidas recentes.</div></div>
+              </section>
+            </div>
+
+            <section class="card tools-strip">
+              <div class="card-head"><div><span class="card-kicker">Atalhos</span><h2>Ferramentas rápidas</h2></div></div>
+              <div class="quick-grid">
+                <button class="quick" id="quick-accept"><span class="icon check"></span><b>Aceitar partida</b><small>Quando o ready check estiver ativo</small></button>
+                <button class="quick" id="quick-status"><span class="icon edit"></span><b>Mudar status</b><small>Mensagem visível para amigos</small></button>
+                <button class="quick" id="quick-icon"><span class="icon user"></span><b>Trocar ícone</b><small>Ícone de perfil da conta</small></button>
+                <button class="quick" data-view="accounts"><span class="icon accounts"></span><b>Trocar de conta</b><small>Abrir cofre de contas</small></button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="view-champions" class="view hidden">
+          <div class="page">
+            <div class="page-head">
+              <div><div class="eyebrow">Coleção</div><h1>Campeões</h1><p>Maestria e campeões disponíveis na conta conectada.</p></div>
+              <div class="head-actions"><span id="champ-count" class="pill">0 campeões</span><button id="champ-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button></div>
+            </div>
+            <div id="champ-grid" class="champ-grid"><div class="empty">Abra o League para carregar a coleção.</div></div>
+          </div>
+        </section>
+
+        <section id="view-matches" class="view hidden">
+          <div class="page">
+            <div class="page-head">
+              <div><div class="eyebrow">Histórico</div><h1>Partidas</h1><p>Resultados recentes da conta conectada, com KDA e duração.</p></div>
+              <div class="head-actions"><button id="matches-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button></div>
+            </div>
+            <div id="matches-list" class="match-list"><div class="empty">Abra o League para carregar o histórico.</div></div>
+          </div>
+        </section>
+
+        <section id="view-accounts" class="view hidden">
+          <div class="toolbar">
+            <h2>Contas</h2>
+            <span id="accounts-sub" class="sub"></span>
+            <div class="grow"></div>
+            <div class="search">
+              <span class="icon search"></span>
+              <input id="search" class="input" type="search" placeholder="Buscar conta, Riot ID ou tag…" autocomplete="off" />
+            </div>
+            <button id="btn-add" class="btn primary"><span class="icon plus"></span>Adicionar</button>
+          </div>
+          <div class="split">
+            <div class="list-panel">
+              <div class="list-head"><span>Contas</span><span id="list-count">0</span></div>
+              <div id="account-list" class="account-list" role="listbox" aria-label="Contas">
+                <div id="list-rows"></div>
+              </div>
+            </div>
+            <div id="detail" class="detail">
+              <div class="detail-empty">
+                <img src="assets/branding/riftvault-icon.svg" alt="" />
+                <h3>Selecione uma conta</h3>
+                <p>Os detalhes, a proveniência de cada campo e as ações de login aparecem aqui.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-tools" class="view hidden">
+          <div class="page">
+            <div class="page-head">
+              <div><div class="eyebrow">Cliente</div><h1>Ferramentas</h1><p>Ações rápidas na LCU local. Nenhuma delas envia dados para fora do PC.</p></div>
+            </div>
+            <div class="suite-grid tools-grid">
+              <section class="card">
+                <div class="card-head"><div><span class="card-kicker">Fila</span><h2>Aceitar partida</h2></div></div>
+                <p class="card-copy">Aceita o ready check atual. O botão só funciona quando a fase é ReadyCheck.</p>
+                <button id="tool-accept" class="btn primary"><span class="icon check"></span>Aceitar agora</button>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><span class="card-kicker">Perfil</span><h2>Status personalizado</h2></div></div>
+                <form id="tool-status-form" class="form-stack">
+                  <div class="field"><label for="tool-status">Mensagem</label><input id="tool-status" class="input" maxlength="100" placeholder="Ex.: jogando por diversão" /></div>
+                  <button class="btn" type="submit"><span class="icon edit"></span>Aplicar status</button>
+                </form>
+              </section>
+              <section class="card profile-card">
+                <div class="card-head">
+                  <div><span class="card-kicker">Perfil</span><h2>Identidade no cliente</h2></div>
+                  <button id="profile-refresh" class="btn small" type="button"><span class="icon refresh"></span>Atualizar</button>
+                </div>
+                <div id="profile-preview" class="profile-preview" aria-live="polite">
+                  <div class="profile-banner">
+                    <div class="profile-banner-empty"><span class="icon user"></span></div>
+                    <div class="profile-person">
+                      <div id="profile-icon" class="profile-icon"><span class="icon user"></span></div>
+                      <div class="profile-person-text"><b id="profile-champion">Carregando perfil</b><span id="profile-skin">Consultando a LCU local…</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="profile-actions">
+                  <button id="pick-icon" class="btn" type="button"><span class="icon user"></span>Ícone</button>
+                  <button id="pick-background" class="btn" type="button"><span class="icon file"></span>Fundo / skin</button>
+                  <button id="pick-banner" class="btn" type="button"><span class="icon tag"></span>Banner</button>
+                </div>
+                <p id="profile-note" class="hint">Os catálogos vêm da LCU local. Itens não possuídos aparecem marcados, mas continuam selecionáveis; a LCU decide se aceita.</p>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><span class="card-kicker">Sessão</span><h2>Automação</h2></div></div>
+                <div class="setting-row compact-row">
+                  <div class="text"><b>Aceitar pronto automaticamente</b><span>Observa ReadyCheck e aceita pela LCU.</span></div>
+                  <label class="switch"><input id="tool-auto-accept" type="checkbox" /><span></span></label>
+                </div>
+                <p class="hint">Auto-honra e auto-reentrada ainda não têm evidência de medição nesta versão; não foram exibidas como se funcionassem.</p>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><span class="card-kicker">Riot</span><h2>Cliente</h2></div></div>
+                <p class="card-copy">Abra o launcher, entre no League ou encerre a sessão da Riot.</p>
+                <div class="profile-actions">
+                  <button id="launch-riot" class="btn" type="button"><span class="icon play"></span>Abrir Riot</button>
+                  <button id="launch-league" class="btn primary" type="button"><span class="icon login"></span>Abrir League</button>
+                  <button id="logout-riot" class="btn ghost" type="button"><span class="icon logout"></span>Sair</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-settings" class="view hidden">
+          <div class="toolbar">
+            <h2>Preferências</h2>
+            <span class="sub">Ajustes locais do RiftVault</span>
+            <div class="grow"></div>
+            <button id="open-data" class="btn"><span class="icon database"></span>Abrir pasta de dados</button>
+          </div>
+          <div class="settings-wrap">
+            <form id="settings-form">
+              <div class="settings-card">
+                <h3>Segurança e sessão</h3>
+                <p class="desc">O cofre pode ficar sem senha mestra; nesse caso a chave é selada pelo DPAPI do Windows.</p>
+                <div class="setting-row">
+                  <div class="text"><b>Auto-ocultar</b><span>Minutos sem atividade antes de zerar a sessão da interface.</span></div>
+                  <input id="set-auto-lock" class="input" type="number" min="1" max="1440" step="1" />
+                </div>
+                <div class="setting-row">
+                  <div class="text"><b>Limpeza do clipboard</b><span>Segundos até limpar a senha copiada, se o conteúdo ainda for o mesmo.</span></div>
+                  <input id="set-clipboard" class="input" type="number" min="0" max="600" step="1" />
+                </div>
+                <div class="setting-row">
+                  <div class="text"><b>Confirmar antes do login</b><span>Exige confirmação explícita em cada tentativa.</span></div>
+                  <label class="switch"><input id="set-confirm-login" type="checkbox" /><span></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="text"><b>Fallback por clipboard</b><span>Permite colar a senha se a digitação automatizada falhar.</span></div>
+                  <label class="switch"><input id="set-clipboard-fallback" type="checkbox" /><span></span></label>
+                </div>
+                <div class="setting-row">
+                  <div class="text"><b>Aceitar pronto automaticamente</b><span>Observa ReadyCheck e aceita pela LCU. Requer cliente aberto.</span></div>
+                  <label class="switch"><input id="set-auto-accept" type="checkbox" /><span></span></label>
+                </div>
+              </div>
+              <div class="settings-card">
+                <h3>LCU local</h3>
+                <p class="desc">Intervalo mínimo de 5 segundos. Nada é enviado para a internet.</p>
+                <div class="setting-row">
+                  <div class="text"><b>Intervalo de consulta</b><span>Segundos entre leituras do painel.</span></div>
+                  <input id="set-lcu-poll" class="input" type="number" min="5" max="300" step="1" />
+                </div>
+              </div>
+              <div class="settings-card">
+                <h3>Senha mestra</h3>
+                <p class="desc" id="master-desc">O cofre está sem senha mestra, protegido pelo DPAPI deste usuário Windows.</p>
+                <div class="settings-actions inline-actions">
+                  <button type="button" id="change-master" class="btn"><span class="icon key"></span>Adicionar senha mestra</button>
+                  <button type="button" id="remove-master" class="btn danger hidden"><span class="icon unlock"></span>Remover senha mestra</button>
+                </div>
+              </div>
+              <div class="settings-actions">
+                <button type="submit" class="btn primary"><span class="icon check"></span>Salvar preferências</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <span class="item"><span class="icon shield"></span><b>RiftVault</b> <span id="app-version">0.1.0</span></span>
+        <span class="grow"></span>
+        <span class="item"><span class="icon clock"></span><span id="lcu-checked">LCU ainda não consultada</span></span>
+      </footer>
+    </div>
+
+    <div id="modal-root"></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

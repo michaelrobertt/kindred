@@ -1,0 +1,492 @@
+{
+  "name": "@riftvault/icons",
+  "style": "riftvault-line",
+  "framework": "svg",
+  "grid": 24,
+  "icons": [
+    {
+      "name": "vault",
+      "label": "Cofre",
+      "group": "navigation",
+      "tags": [
+        "cofre",
+        "seguranca",
+        "vault"
+      ],
+      "component": "VaultIcon"
+    },
+    {
+      "name": "accounts",
+      "label": "Contas",
+      "group": "navigation",
+      "tags": [
+        "contas",
+        "usuarios",
+        "perfis"
+      ],
+      "component": "AccountsIcon"
+    },
+    {
+      "name": "shield",
+      "label": "Segurança",
+      "group": "status",
+      "tags": [
+        "escudo",
+        "protecao",
+        "seguranca"
+      ],
+      "component": "ShieldIcon"
+    },
+    {
+      "name": "sync",
+      "label": "Sincronizar",
+      "group": "actions",
+      "tags": [
+        "sincronizar",
+        "atualizar",
+        "lcu"
+      ],
+      "component": "SyncIcon"
+    },
+    {
+      "name": "login",
+      "label": "Entrar",
+      "group": "actions",
+      "tags": [
+        "login",
+        "entrar",
+        "conta"
+      ],
+      "component": "LoginIcon"
+    },
+    {
+      "name": "settings",
+      "label": "Ajustes",
+      "group": "navigation",
+      "tags": [
+        "ajustes",
+        "configuracoes",
+        "sliders"
+      ],
+      "component": "SettingsIcon"
+    },
+    {
+      "name": "backup",
+      "label": "Backup",
+      "group": "actions",
+      "tags": [
+        "backup",
+        "copiar",
+        "dados"
+      ],
+      "component": "BackupIcon"
+    },
+    {
+      "name": "download",
+      "label": "Baixar",
+      "group": "actions",
+      "tags": [
+        "baixar",
+        "download",
+        "exportar"
+      ],
+      "component": "DownloadIcon"
+    },
+    {
+      "name": "plus",
+      "label": "Adicionar",
+      "group": "actions",
+      "tags": [
+        "adicionar",
+        "novo",
+        "mais"
+      ],
+      "component": "PlusIcon"
+    },
+    {
+      "name": "search",
+      "label": "Buscar",
+      "group": "actions",
+      "tags": [
+        "buscar",
+        "pesquisa",
+        "filtro"
+      ],
+      "component": "SearchIcon"
+    },
+    {
+      "name": "edit",
+      "label": "Editar",
+      "group": "actions",
+      "tags": [
+        "editar",
+        "lapis",
+        "renomear"
+      ],
+      "component": "EditIcon"
+    },
+    {
+      "name": "trash",
+      "label": "Excluir",
+      "group": "actions",
+      "tags": [
+        "excluir",
+        "lixeira",
+        "remover"
+      ],
+      "component": "TrashIcon"
+    },
+    {
+      "name": "copy",
+      "label": "Copiar",
+      "group": "actions",
+      "tags": [
+        "copiar",
+        "duplicar",
+        "clipboard"
+      ],
+      "component": "CopyIcon"
+    },
+    {
+      "name": "eye",
+      "label": "Revelar",
+      "group": "actions",
+      "tags": [
+        "olho",
+        "revelar",
+        "mostrar"
+      ],
+      "component": "EyeIcon"
+    },
+    {
+      "name": "eye-off",
+      "label": "Ocultar",
+      "group": "actions",
+      "tags": [
+        "ocultar",
+        "olho",
+        "segredo"
+      ],
+      "component": "EyeOffIcon"
+    },
+    {
+      "name": "export",
+      "label": "Exportar",
+      "group": "actions",
+      "tags": [
+        "exportar",
+        "enviar",
+        "arquivo"
+      ],
+      "component": "ExportIcon"
+    },
+    {
+      "name": "import",
+      "label": "Importar",
+      "group": "actions",
+      "tags": [
+        "importar",
+        "receber",
+        "arquivo"
+      ],
+      "component": "ImportIcon"
+    },
+    {
+      "name": "refresh",
+      "label": "Atualizar",
+      "group": "actions",
+      "tags": [
+        "atualizar",
+        "recarregar",
+        "lcu"
+      ],
+      "component": "RefreshIcon"
+    },
+    {
+      "name": "play",
+      "label": "Iniciar",
+      "group": "actions",
+      "tags": [
+        "iniciar",
+        "jogar",
+        "abrir"
+      ],
+      "component": "PlayIcon"
+    },
+    {
+      "name": "logout",
+      "label": "Sair",
+      "group": "actions",
+      "tags": [
+        "sair",
+        "logout",
+        "encerrar"
+      ],
+      "component": "LogoutIcon"
+    },
+    {
+      "name": "key",
+      "label": "Senha",
+      "group": "status",
+      "tags": [
+        "senha",
+        "chave",
+        "credencial"
+      ],
+      "component": "KeyIcon"
+    },
+    {
+      "name": "external-link",
+      "label": "Abrir externo",
+      "group": "actions",
+      "tags": [
+        "externo",
+        "link",
+        "abrir"
+      ],
+      "component": "ExternalLinkIcon"
+    },
+    {
+      "name": "chevron-down",
+      "label": "Expandir",
+      "group": "navigation",
+      "tags": [
+        "seta",
+        "baixo",
+        "expandir"
+      ],
+      "component": "ChevronDownIcon"
+    },
+    {
+      "name": "chevron-right",
+      "label": "Avançar",
+      "group": "navigation",
+      "tags": [
+        "seta",
+        "direita",
+        "avancar"
+      ],
+      "component": "ChevronRightIcon"
+    },
+    {
+      "name": "check",
+      "label": "Confirmado",
+      "group": "status",
+      "tags": [
+        "check",
+        "confirmar",
+        "ok"
+      ],
+      "component": "CheckIcon"
+    },
+    {
+      "name": "alert",
+      "label": "Alerta",
+      "group": "status",
+      "tags": [
+        "alerta",
+        "aviso",
+        "erro"
+      ],
+      "component": "AlertIcon"
+    },
+    {
+      "name": "info",
+      "label": "Informação",
+      "group": "status",
+      "tags": [
+        "info",
+        "ajuda",
+        "detalhe"
+      ],
+      "component": "InfoIcon"
+    },
+    {
+      "name": "clock",
+      "label": "Recente",
+      "group": "status",
+      "tags": [
+        "tempo",
+        "recente",
+        "relogio"
+      ],
+      "component": "ClockIcon"
+    },
+    {
+      "name": "server",
+      "label": "Servidor",
+      "group": "data",
+      "tags": [
+        "servidor",
+        "regiao",
+        "rack"
+      ],
+      "component": "ServerIcon"
+    },
+    {
+      "name": "trophy",
+      "label": "Elo",
+      "group": "data",
+      "tags": [
+        "elo",
+        "rank",
+        "trofeu"
+      ],
+      "component": "TrophyIcon"
+    },
+    {
+      "name": "tag",
+      "label": "Tag",
+      "group": "data",
+      "tags": [
+        "tag",
+        "etiqueta",
+        "categoria"
+      ],
+      "component": "TagIcon"
+    },
+    {
+      "name": "terminal",
+      "label": "CLI",
+      "group": "data",
+      "tags": [
+        "terminal",
+        "cli",
+        "comando"
+      ],
+      "component": "TerminalIcon"
+    },
+    {
+      "name": "monitor",
+      "label": "Cliente",
+      "group": "data",
+      "tags": [
+        "cliente",
+        "monitor",
+        "lcu"
+      ],
+      "component": "MonitorIcon"
+    },
+    {
+      "name": "wifi",
+      "label": "Conectado",
+      "group": "status",
+      "tags": [
+        "conectado",
+        "lcu",
+        "rede"
+      ],
+      "component": "WifiIcon"
+    },
+    {
+      "name": "wifi-off",
+      "label": "Desconectado",
+      "group": "status",
+      "tags": [
+        "desconectado",
+        "offline",
+        "lcu"
+      ],
+      "component": "WifiOffIcon"
+    },
+    {
+      "name": "lock",
+      "label": "Bloqueado",
+      "group": "status",
+      "tags": [
+        "bloqueado",
+        "cofre",
+        "seguro"
+      ],
+      "component": "LockIcon"
+    },
+    {
+      "name": "unlock",
+      "label": "Desbloqueado",
+      "group": "status",
+      "tags": [
+        "desbloqueado",
+        "aberto",
+        "cofre"
+      ],
+      "component": "UnlockIcon"
+    },
+    {
+      "name": "user",
+      "label": "Conta",
+      "group": "data",
+      "tags": [
+        "conta",
+        "usuario",
+        "perfil"
+      ],
+      "component": "UserIcon"
+    },
+    {
+      "name": "database",
+      "label": "Dados",
+      "group": "data",
+      "tags": [
+        "dados",
+        "cofre",
+        "banco"
+      ],
+      "component": "DatabaseIcon"
+    },
+    {
+      "name": "file",
+      "label": "Arquivo",
+      "group": "data",
+      "tags": [
+        "arquivo",
+        "json",
+        "csv"
+      ],
+      "component": "FileIcon"
+    },
+    {
+      "name": "link",
+      "label": "Vincular",
+      "group": "actions",
+      "tags": [
+        "vincular",
+        "link",
+        "conta"
+      ],
+      "component": "LinkIcon"
+    },
+    {
+      "name": "more",
+      "label": "Mais",
+      "group": "navigation",
+      "tags": [
+        "mais",
+        "menu",
+        "opcoes"
+      ],
+      "component": "MoreIcon"
+    },
+    {
+      "name": "history",
+      "label": "Histórico",
+      "group": "status",
+      "tags": [
+        "historico",
+        "tempo",
+        "sync"
+      ],
+      "component": "HistoryIcon"
+    },
+    {
+      "name": "pin",
+      "label": "Fixar",
+      "group": "actions",
+      "tags": [
+        "fixar",
+        "pin",
+        "favorito"
+      ],
+      "component": "PinIcon"
+    }
+  ]
+}

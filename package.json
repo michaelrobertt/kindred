@@ -1,0 +1,14 @@
+{
+  "name": "riftvault",
+  "private": true,
+  "version": "0.1.0",
+  "description": "RiftVault desktop (Tauri)",
+  "scripts": {
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.8.0"
+  }
+}
