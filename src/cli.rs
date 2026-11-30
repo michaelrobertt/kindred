@@ -17,6 +17,7 @@ use crate::paths;
 use crate::platform;
 use crate::service;
 use crate::vault::session::VaultSession;
+use crate::vault::storage::{read_envelope, Vault};
 
 #[derive(Parser)]
 #[command(
@@ -39,7 +40,11 @@ pub struct Cli {
 #[derive(Subcommand)]
 enum Commands {
     /// Cria uma vault nova.
-    Init,
+    Init {
+        /// Sem senha mestra: a chave é selada pelo DPAPI deste usuário Windows.
+        #[arg(long)]
+        device: bool,
+    },
     /// Adiciona uma conta.
     Add {
         #[arg(long)]
@@ -147,6 +152,11 @@ enum Commands {
     },
     /// Copia a vault cifrada para um arquivo datado.
     Backup,
+    /// Restaura o principal a partir do backup válido mais recente (exige --yes).
+    Recover {
+        #[arg(long)]
+        yes: bool,
+    },
     /// Diagnóstico local, sem abrir a vault.
     Doctor {
         #[arg(long)]
@@ -172,7 +182,7 @@ enum LaunchTarget {
 pub fn run() -> Result<()> {
     let cli = Cli::parse();
     match &cli.command {
-        Commands::Init => cmd_init(&cli),
+        Commands::Init { device } => cmd_init(&cli, *device),
         Commands::Add {
             label,
             email,
@@ -240,6 +250,7 @@ pub fn run() -> Result<()> {
             yes,
         } => cmd_import(&cli, path, *csv, *replace, *yes),
         Commands::Backup => cmd_backup(&cli),
+        Commands::Recover { yes } => cmd_recover(&cli, *yes),
         Commands::Doctor { json } => cmd_doctor(*json),
         Commands::Settings { set, json } => cmd_settings(&cli, set, *json),
         Commands::ClipboardClear { sequence, seconds } => {
@@ -287,27 +298,62 @@ fn open_session(cli: &Cli) -> Result<VaultSession> {
     if !path.exists() {
         return Err(Error::Invalid("vault não encontrada; rode: riftvault init"));
     }
+    // Um cofre de dispositivo não tem senha mestra. Pedir senha nele trava
+    // scripts e usuários diante de um prompt que nunca poderá ser satisfeito.
+    let device = read_envelope(&path)?.key_wrap.is_some();
     let mut session = VaultSession::new(path);
-    let password = read_master(cli.master_stdin)?;
-    session.unlock(&password)?;
+    if device {
+        session.unlock_device()?;
+    } else {
+        let password = read_master(cli.master_stdin)?;
+        session.unlock(&password)?;
+    }
     let minutes = session.payload()?.settings.auto_lock_minutes;
     session.set_timeout_minutes(minutes);
     Ok(session)
 }
 
-fn cmd_init(cli: &Cli) -> Result<()> {
+fn cmd_init(cli: &Cli, device: bool) -> Result<()> {
     let path = vault_path(cli)?;
     if path.exists() {
         return Err(Error::Invalid("a vault já existe; use os outros comandos"));
+    }
+    let mut session = VaultSession::new(path.clone());
+    if device {
+        session.create_device()?;
+        println!("vault criada (chave do dispositivo): {}", path.display());
+        return Ok(());
     }
     let password = if cli.master_stdin {
         read_master(true)?
     } else {
         prompt_new_master()?
     };
-    let mut session = VaultSession::new(path.clone());
     session.create(&password)?;
     println!("vault criada: {}", path.display());
+    Ok(())
+}
+
+fn cmd_recover(cli: &Cli, yes: bool) -> Result<()> {
+    if !yes {
+        return Err(Error::ConfirmationRequired);
+    }
+    let path = vault_path(cli)?;
+    if !path.exists() {
+        return Err(Error::Invalid("vault não encontrada; rode: riftvault init"));
+    }
+    let needs_password = Vault::any_requires_password(&path)?;
+    let password = if needs_password {
+        Some(read_master(cli.master_stdin)?)
+    } else {
+        None
+    };
+    let (session, source) = Vault::recover(
+        &path,
+        password.as_ref().map(|value| value.as_str()),
+    )?;
+    println!("vault recuperada de {}", source.display());
+    println!("contas: {}", session.payload().accounts.len());
     Ok(())
 }
 

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Fable &amp; Fang</title>
+  <desc id="desc">Dois perfis originais, um cordeiro e um lobo, frente a frente dentro de um círculo.</desc>
+  <rect width="128" height="128" rx="30" fill="#17131F"/>
+  <circle cx="64" cy="64" r="49" fill="none" stroke="#D2A968" stroke-opacity=".38"/>
+  <path d="M64 15v8M64 105v8M15 64h8M105 64h8" stroke="#D2A968" stroke-opacity=".38" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M56 31C41 31 30 43 30 58c0 15 9 30 23 33 6 1 9-3 8-8-1-5-5-9-5-16 0-8 5-13 8-19 3-5 0-12-8-17Z" fill="#F1E7D7"/>
+  <path d="M43 35C35 19 23 18 23 29c0 10 10 19 20 16-3-4-3-7 0-10Z" fill="#F1E7D7"/>
+  <path d="M39 37c-5-8-10-9-12-3" fill="none" stroke="#2A2130" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M61 64c6-1 10 2 10 6 0 4-4 6-9 5" fill="#F1E7D7"/>
+  <path d="M45 58c3 2 6 2 9 0" fill="none" stroke="#2A2130" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M44 68c4 2 7 2 10 0" fill="none" stroke="#2A2130" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M72 31c15 0 26 12 26 27 0 15-9 30-23 33-6 1-9-3-8-8 1-5 5-9 5-16 0-8-5-13-8-19-3-5 0-12 8-17Z" fill="#8D7A9E"/>
+  <path d="M85 36 89 18l11 10-4 15Z" fill="#8D7A9E"/>
+  <path d="M89 34l4-9 4 4" fill="none" stroke="#191420" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M67 64c-6-1-10 2-10 6 0 4 4 6 9 5" fill="#8D7A9E"/>
+  <path d="M74 58c3 2 6 2 9 0" fill="none" stroke="#191420" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M69 75l1 5 2.4-4.2" fill="#F1E7D7" stroke="#191420" stroke-width=".8" stroke-linejoin="round"/>
+  <path d="M63.5 40c-1.5 9-1.5 18 0 27" fill="none" stroke="#D2A968" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".85"/>
+  <path d="M64 65l1.7 3.3L69 70l-3.3 1.7L64 75l-1.7-3.3L59 70l3.3-1.7Z" fill="#D2A968"/>
+  <path d="M27 79c7 4 11 10 12 18M32 76c5 5 8 11 8 18" fill="none" stroke="#D2A968" stroke-opacity=".25" stroke-width="1" stroke-linecap="round"/>
+  <path d="M101 79c-7 4-11 10-12 18M96 76c-5 5-8 11-8 18" fill="none" stroke="#D2A968" stroke-opacity=".25" stroke-width="1" stroke-linecap="round"/>
+</svg>

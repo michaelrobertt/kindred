@@ -1,10 +1,10 @@
 [package]
 name = "riftvault-desktop"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT"
-description = "RiftVault - interface desktop Tauri"
+description = "Fable & Fang - interface desktop Tauri"
 
 [[bin]]
 name = "riftvault-desktop"
@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4.38", features = ["serde", "clock"] }

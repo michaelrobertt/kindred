@@ -25,6 +25,8 @@ pub enum Error {
     LcuDetail(String),
     #[error("HTTP da LCU falhou: {0}")]
     LcuHttp(String),
+    #[error("LCU não respondeu dentro do prazo")]
+    LcuTimeout,
     #[error("lockfile inválido")]
     Lockfile,
     #[error("lockfile stale: o PID não está mais em execução")]

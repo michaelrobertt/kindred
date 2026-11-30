@@ -20,6 +20,9 @@ const S = {
   timers: { auto: null, lcu: null },
   lcuBusy: false,
   lockBusy: false,
+  dashLoading: false,
+  championsBusy: false,
+  matchesBusy: false,
   lastTouch: 0,
   toastTimer: null,
   modalClose: null,
@@ -228,12 +231,12 @@ function showLock(mode, status, notice) {
   const setup = mode === "setup";
   const toggle = $("#use-master");
   if (toggle) toggle.checked = false;
-  setText($("#lock-title"), setup ? "Criar seu RiftVault" : "Abrir RiftVault");
-  setText($("#lock-subtitle"), setup ? "Seu QG no League of Legends" : "Sessão local · dados no seu PC");
+  setText($("#lock-title"), setup ? "Criar seu espaço" : "Abrir seu espaço");
+  setText($("#lock-subtitle"), setup ? "Duas vozes. Uma história." : "Sessão local · só neste PC");
   setText($("#lock-desc"), notice || (setup
-    ? "Contas, campeões, partidas e ferramentas em um só lugar. A senha mestra é opcional."
-    : (hasMasterPassword() ? "Digite a senha mestra para continuar." : "Este cofre não usa senha mestra. A chave é selada pelo DPAPI do Windows.")));
-  setText($("#lock-version"), "v" + ((S.status && S.status.version) || "0.1.0"));
+    ? "Suas contas, suas marcas e seus rastros em um só lugar. A senha mestra é opcional."
+    : (hasMasterPassword() ? "Digite a senha mestra para continuar." : "Este arquivo não usa senha mestra. A chave é selada pelo DPAPI do Windows.")));
+  setText($("#lock-version"), "v" + ((S.status && S.status.version) || "0.2.0"));
   setText($("#lock-seal"), setup ? "Senha mestra opcional · DPAPI" : (hasMasterPassword() ? "Argon2id + XChaCha20-Poly1305" : "Chave selada pelo Windows"));
   setText($("#lock-error"), "");
   $("#lock-password").value = "";
@@ -252,7 +255,7 @@ function enterApp(status) {
   $("#boot").classList.add("hidden");
   $("#lock").classList.add("hidden");
   $("#shell").classList.remove("hidden");
-  setText($("#app-version"), status.version || "0.1.0");
+  setText($("#app-version"), status.version || "0.2.0");
   setText($("#vault-path"), status.path || "—");
   $("#vault-path").title = status.path || "";
   renderChrome();
@@ -265,7 +268,7 @@ function enterApp(status) {
 
 async function boot() {
   if (!invoke) {
-    showFatal("Esta interface precisa ser executada dentro do aplicativo RiftVault. Nenhum dado de demonstração foi carregado.");
+    showFatal("Esta interface precisa ser executada dentro do aplicativo Fable & Fang. Nenhum dado de demonstração foi carregado.");
     return;
   }
   try {
@@ -300,7 +303,7 @@ async function lockApp(notice) {
     S.dash = null;
     S.champions = [];
     S.matches = [];
-    showLock("unlock", status, notice || (hasMasterPassword() ? "Sessão encerrada. Digite a senha mestra para continuar." : "Sessão encerrada. Abra o RiftVault para continuar."));
+    showLock("unlock", status, notice || (hasMasterPassword() ? "Sessão encerrada. Digite a senha mestra para continuar." : "Sessão encerrada. Abra o Fable & Fang para continuar."));
   } catch (error) {
     resetSensitiveView();
     showLock("unlock", S.status, notice || "Sessão encerrada nesta interface.");
@@ -330,12 +333,13 @@ function resetSensitiveView() {
 function renderChrome() {
   const count = S.accounts.length;
   setText($("#nav-count"), String(count));
-  setText($("#accounts-sub"), count === 0 ? "nenhuma conta cadastrada" : count + " " + plural(count, "conta", "contas") + " no cofre");
-  const crumbs = { dashboard: "Visão geral", champions: "Campeões", matches: "Partidas", accounts: "Contas", tools: "Ferramentas", settings: "Preferências" };
-  setText($("#crumb"), crumbs[S.view] || "Visão geral");
+  setText($("#nav-champs"), String((S.champions || []).length));
+  setText($("#accounts-sub"), count === 0 ? "Nenhuma conta na matilha ainda." : count + " " + plural(count, "conta", "contas") + " na sua matilha.");
+  const crumbs = { dashboard: "Espelho", champions: "Marcas", matches: "Rastros", accounts: "Matilha", tools: "Ritual", settings: "Ajustes" };
+  setText($("#crumb"), crumbs[S.view] || "Espelho");
   const pill = $("#vault-pill");
   if (pill) {
-    pill.innerHTML = icon(hasMasterPassword() ? "lock" : "unlock") + (hasMasterPassword() ? "Cofre protegido" : "Sem senha mestra");
+    pill.innerHTML = icon(hasMasterPassword() ? "lock" : "unlock") + (hasMasterPassword() ? "Arquivo protegido" : "Chave do Windows");
     pill.title = hasMasterPassword() ? "Senha mestra ativa" : "Chave selada pelo DPAPI do Windows";
   }
   const live = S.dash && S.dash.summoner;
@@ -345,9 +349,9 @@ function renderChrome() {
     setText($("#side-avatar"), initials(live.name));
   } else {
     const account = dashboardAccount();
-    setText($("#side-name"), account ? account.label : "RiftVault");
-    setText($("#side-level"), account ? (account.riot_id || "Conta no cofre") : "League companion");
-    setText($("#side-avatar"), initials(account ? account.label : "RV"));
+    setText($("#side-name"), account ? account.label : "Fable & Fang");
+    setText($("#side-level"), account ? (account.riot_id || "Conta na matilha") : "companheiro local");
+    setText($("#side-avatar"), initials(account ? account.label : "FF"));
   }
   $$(".nav-btn").forEach(function (button) {
     button.classList.toggle("active", button.getAttribute("data-view") === S.view);
@@ -366,7 +370,9 @@ function renderLcu() {
     league.className = "pill " + (S.lcu.league ? "on" : "off");
     league.innerHTML = '<span class="dot"></span>' + (S.lcu.league ? "Cliente aberto" : "Cliente fechado");
   }
-  setText($("#lcu-checked"), S.lcuChecked ? "LCU " + ageLabel(S.lcuChecked) : "LCU não consultada");
+  setText($("#lcu-checked"), S.lcuChecked
+    ? "LCU " + ageLabel(S.lcuChecked)
+    : (S.lcuBusy || S.dashLoading ? "LCU consultando…" : "LCU não consultada"));
 }
 
 function setView(view) {
@@ -425,7 +431,7 @@ function renderList() {
     rows.style.height = "auto";
     rows.innerHTML = S.accounts.length
       ? '<div class="list-empty">' + icon("search") + "<b>Nenhuma conta encontrada</b><div>Revise a busca ou limpe o filtro.</div></div>"
-      : '<div class="list-empty">' + icon("accounts") + "<b>Seu cofre está vazio</b><div>Adicione a primeira conta para começar.</div></div>";
+      : '<div class="list-empty">' + icon("accounts") + "<b>Sua matilha está vazia</b><div>Adicione a primeira conta para começar.</div></div>";
     return;
   }
   rows.style.height = (S.filtered.length * ROW_HEIGHT) + "px";
@@ -459,7 +465,7 @@ function renderDetailEmpty(message) {
   const detail = $("#detail");
   if (!detail) return;
   detail.innerHTML = '<div class="detail-empty"><img src="assets/branding/riftvault-icon.svg" alt="" />' +
-    "<h3>" + (S.accounts.length ? "Selecione uma conta" : "Comece pelo seu cofre") + "</h3>" +
+    "<h3>" + (S.accounts.length ? "Selecione uma conta" : "Comece pela sua matilha") + "</h3>" +
     "<p>" + esc(message || "Os detalhes, a proveniência de cada campo e as ações de login aparecem aqui.") + "</p>" +
     (S.accounts.length ? "" : '<button type="button" class="btn primary" data-action="add">' + icon("plus") + "Adicionar conta</button>") +
     "</div>";
@@ -520,7 +526,7 @@ function detailHtml(account) {
       '<button type="button" class="btn small" data-action="sync" title="Ler dados da LCU local">' + icon("sync") + "Sincronizar</button>" +
       '<button type="button" class="btn small primary" data-action="login" title="Abrir o Riot Client e autenticar">' + icon("login") + "Entrar</button>" +
       '<button type="button" class="btn small ghost" data-action="edit" title="Editar dados da conta">' + icon("edit") + "Editar</button>" +
-      '<button type="button" class="btn small ghost" data-action="remove" title="Remover conta do cofre">' + icon("trash") + "Remover</button>" +
+      '<button type="button" class="btn small ghost" data-action="remove" title="Remover conta da matilha">' + icon("trash") + "Remover</button>" +
     "</div></div>";
   html += '<div class="detail-body">' +
     '<section><div class="section-label">Identidade</div><div class="meta-grid">' +
@@ -557,7 +563,7 @@ function openAccountForm(mode, account) {
     '<div class="field full"><label for="account-notes">Notas</label><textarea id="account-notes" class="textarea" maxlength="4000" placeholder="Anotações privadas sobre esta conta">' + esc(data.notes || "") + '</textarea></div>' +
     '</div>' +
     '<div class="callout">' + icon("shield") + '<span>A senha é enviada diretamente ao backend Rust e gravada cifrada. Ela nunca é exibida na lista nem volta para esta interface.</span></div>';
-  const html = formModal(editing ? "Editar conta" : "Adicionar conta", editing ? "Atualize os dados desta conta." : "Cadastre uma conta no cofre local.", body, editing ? "Salvar alterações" : "Adicionar ao cofre", false);
+  const html = formModal(editing ? "Editar conta" : "Adicionar conta", editing ? "Atualize os dados desta conta." : "Cadastre uma conta na sua matilha local.", body, editing ? "Salvar alterações" : "Adicionar à matilha", false);
   openModal(html, function (root) {
     const form = root.querySelector("form");
     form.addEventListener("submit", async function (event) {
@@ -598,7 +604,7 @@ function openAccountForm(mode, account) {
             password: password
           });
           closeModal();
-          toast("Conta adicionada ao cofre.", "success");
+          toast("Conta adicionada à matilha.", "success");
           S.selectedId = id;
           await loadAccounts();
           selectAccount(id);
@@ -623,7 +629,7 @@ function openLogin(account) {
     '<div class="check"><input id="login-dry-run" type="checkbox" /><label for="login-dry-run">Simulação: valida o fluxo sem autenticar de verdade</label></div>' +
     '<div class="check"><input id="login-fallback" type="checkbox" ' + (fallbackDefault ? "checked" : "") + ' /><label for="login-fallback">Permitir fallback por clipboard se a digitação falhar</label></div>' +
     (requireConfirm ? '<div class="check"><input id="login-confirm" type="checkbox" /><label for="login-confirm">Confirmo que quero iniciar o login desta conta agora</label></div>' : "") +
-    '<div class="callout">' + icon("info") + '<span>O Riot Client precisa estar instalado. O RiftVault não envia suas credenciais para nenhum servidor próprio.</span></div>';
+    '<div class="callout">' + icon("info") + '<span>O Riot Client precisa estar instalado. O Fable & Fang não envia suas credenciais para nenhum servidor próprio.</span></div>';
   const html = formModal("Entrar com " + account.label, "Abrir o cliente e autenticar esta conta.", body, "Iniciar login", false);
   openModal(html, function (root) {
     const form = root.querySelector("form");
@@ -708,10 +714,17 @@ function renderSettings() {
   $("#set-auto-accept").checked = Boolean(S.settings.auto_accept_ready_check);
   const has = hasMasterPassword();
   setText($("#master-desc"), has
-    ? "O cofre usa senha mestra e a pede a cada abertura."
-    : "O cofre está sem senha mestra, protegido pelo DPAPI deste usuário Windows. Você pode adicionar uma quando quiser.");
+    ? "O arquivo usa senha mestra e a pede a cada abertura."
+    : "O arquivo está sem senha mestra, protegido pelo DPAPI deste usuário Windows. Você pode adicionar uma quando quiser.");
   setText($("#change-master"), has ? "Trocar senha mestra" : "Adicionar senha mestra");
   $("#remove-master").classList.toggle("hidden", !has);
+  const remembered = Boolean(S.status && S.status.remember_device);
+  setText($("#remember-desc"), has
+    ? (remembered
+      ? "A senha mestra está lembrada neste dispositivo, selada pelo DPAPI do Windows. Qualquer pessoa com acesso à sua conta do Windows pode abrir o arquivo."
+      : "A senha mestra não está lembrada neste dispositivo.")
+    : "Arquivos sem senha mestra abrem direto; a chave é selada pelo DPAPI deste usuário Windows.");
+  $("#forget-remember").classList.toggle("hidden", !has || !remembered);
   syncToolState();
 }
 
@@ -719,7 +732,7 @@ function openExport() {
   const body = '<div class="callout">' + icon("info") + '<span>JSON preserva a proveniência dos campos. CSV é mais simples, mas perde metadados de fonte e data.</span></div>' +
     '<div class="field"><label for="export-format">Formato</label><select id="export-format" class="select"><option value="json">JSON</option><option value="csv">CSV</option></select></div>' +
     '<div class="check"><input id="export-secrets" type="checkbox" /><label for="export-secrets">Incluir emails e senhas no arquivo exportado</label></div>' +
-    '<div id="export-warning" class="hidden"><div class="callout danger">' + icon("alert") + '<span>O arquivo conterá credenciais em texto. Grave apenas em um local confiável, nunca em nuvem pública ou repositório. O RiftVault aplica permissão restrita ao arquivo no Windows.</span></div>' +
+    '<div id="export-warning" class="hidden"><div class="callout danger">' + icon("alert") + '<span>O arquivo conterá credenciais em texto. Grave apenas em um local confiável, nunca em nuvem pública ou repositório. O Fable & Fang aplica permissão restrita ao arquivo no Windows.</span></div>' +
     '<div class="check"><input id="export-confirm" type="checkbox" /><label for="export-confirm">Entendo o risco e quero exportar as credenciais</label></div></div>' +
     '<div class="callout">' + icon("shield") + '<span>A exportação padrão inclui o email da conta, mas não a senha. Sem o checkbox de credenciais, o arquivo ainda contém dados pessoais.</span></div>';
   const html = formModal("Exportar contas", "Escolha o formato e onde salvar.", body, "Escolher arquivo e exportar", false);
@@ -759,7 +772,7 @@ function openImport() {
     '<div class="field"><label for="import-format">Formato</label><select id="import-format" class="select"><option value="json">JSON</option><option value="csv">CSV</option></select></div>' +
     '<div class="check"><input id="import-replace" type="checkbox" /><label for="import-replace">Substituir os dados das contas já existentes</label></div>' +
     '<div class="callout">' + icon("shield") + '<span>O arquivo é lido localmente. Nada é enviado para a internet.</span></div>';
-  const html = formModal("Importar contas", "Selecione um arquivo exportado pelo RiftVault.", body, "Escolher arquivo e importar", false);
+  const html = formModal("Importar contas", "Selecione um arquivo exportado pelo Fable & Fang.", body, "Escolher arquivo e importar", false);
   openModal(html, function (root) {
     root.querySelector("form").addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -786,11 +799,11 @@ function openImport() {
 
 function openMasterPassword() {
   const has = hasMasterPassword();
-  const body = '<div class="callout warn">' + icon("alert") + '<span>' + (has ? "A troca re-cifra o cofre inteiro. Um backup do arquivo anterior é mantido se algo falhar." : "Adicionar uma senha re-cifra o cofre e passa a exigi-la na próxima abertura.") + '</span></div>' +
+  const body = '<div class="callout warn">' + icon("alert") + '<span>' + (has ? "A troca re-cifra o arquivo inteiro. Um backup do arquivo anterior é mantido se algo falhar." : "Adicionar uma senha re-cifra o arquivo e passa a exigi-la na próxima abertura.") + '</span></div>' +
     (has ? '<div class="field"><label for="master-current">Senha mestra atual</label><input id="master-current" class="input" type="password" autocomplete="current-password" required /></div>' : "") +
     '<div class="field"><label for="master-new">Nova senha mestra</label><input id="master-new" class="input" type="password" autocomplete="new-password" required /><div class="hint">Mínimo de 12 caracteres.</div></div>' +
     '<div class="field"><label for="master-confirm">Confirmar nova senha</label><input id="master-confirm" class="input" type="password" autocomplete="new-password" required /></div>';
-  const html = formModal(has ? "Trocar senha mestra" : "Adicionar senha mestra", has ? "Confirme a senha atual antes de re-cifrar o cofre." : "O cofre passará a pedir esta senha na abertura.", body, has ? "Trocar senha" : "Adicionar senha", true);
+  const html = formModal(has ? "Trocar senha mestra" : "Adicionar senha mestra", has ? "Confirme a senha atual antes de re-cifrar o arquivo." : "O arquivo passará a pedir esta senha na abertura.", body, has ? "Trocar senha" : "Adicionar senha", true);
   openModal(html, function (root) {
     root.querySelector("form").addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -872,7 +885,7 @@ async function checkAutoLock() {
   if (!S.status || !S.status.unlocked || S.lockBusy) return;
   try {
     const expired = await call("check_auto_lock");
-    if (expired) await lockApp(hasMasterPassword() ? "Cofre bloqueado automaticamente por inatividade. Digite a senha mestra para continuar." : "Cofre bloqueado automaticamente por inatividade. Abra o RiftVault para continuar.");
+    if (expired) await lockApp(hasMasterPassword() ? "Sessão ocultada por inatividade. Digite a senha mestra para continuar." : "Sessão ocultada por inatividade. Abra o Fable & Fang para continuar.");
   } catch (_) {
     // Falha de leitura não deve expor nem destruir a sessão.
   }
@@ -896,7 +909,7 @@ async function launch(target) {
 }
 
 async function logoutRiot() {
-  const proceed = await confirmDialog("Sair da conta Riot", "Isso encerra a sessão do Riot Client neste computador. O cofre permanece intacto.", "Sair da conta Riot", true);
+  const proceed = await confirmDialog("Sair da conta Riot", "Isso encerra a sessão do Riot Client neste computador. Seu arquivo local permanece intacto.", "Sair da conta Riot", true);
   if (!proceed) return;
   try {
     const result = await call("logout_riot", { confirmed: true });
@@ -921,13 +934,13 @@ async function copyPassword(account) {
 
 async function removeAccount(account) {
   if (!account) return;
-  const proceed = await confirmDialog("Remover conta", "Remover “" + account.label + "” do cofre? Esta ação não apaga a conta na Riot.", "Remover do cofre", true);
+  const proceed = await confirmDialog("Remover conta", "Remover “" + account.label + "” da matilha? Esta ação não apaga a conta na Riot.", "Remover da matilha", true);
   if (!proceed) return;
   try {
     await call("remove_account", { accountId: account.id, confirmed: true });
     S.selectedId = null;
     S.detail = null;
-    toast("Conta removida do cofre.", "success");
+    toast("Conta removida da matilha.", "success");
     await loadAccounts();
   } catch (error) {
     toast(error.message, "error");
@@ -962,6 +975,7 @@ function bindStatic() {
     const setup = S.lockMode === "setup";
     const useMaster = setup ? $("#use-master").checked : hasMasterPassword();
     const master = useMaster ? $("#lock-password").value : "";
+    const rememberPassword = useMaster && Boolean($("#remember-device") && $("#remember-device").checked);
     const errorNode = $("#lock-error");
     setText(errorNode, "");
     try {
@@ -972,10 +986,10 @@ function bindStatic() {
           if (master !== $("#lock-confirm").value) { setText(errorNode, "A confirmação não confere."); return; }
         }
         setBusy(submit, true);
-        status = await call("create_vault", { master: useMaster ? master : null });
+        status = await call("create_vault", { master: useMaster ? master : null, remember: rememberPassword });
       } else {
         setBusy(submit, true);
-        status = await call("unlock_vault", { master: useMaster ? master : null });
+        status = await call("unlock_vault", { master: useMaster ? master : null, remember: rememberPassword });
       }
       $("#lock-password").value = "";
       $("#lock-confirm").value = "";
@@ -1003,6 +1017,16 @@ function bindStatic() {
     this.setAttribute("aria-label", showing ? "Mostrar senha" : "Ocultar senha");
   });
   $("#lock-password").addEventListener("input", updateLockStrength);
+  $("#forget-remember").addEventListener("click", async function () {
+    try {
+      await call("forget_remembered_password");
+      if (S.status) S.status.remember_device = false;
+      renderSettings();
+      toast("Senha mestra esquecida neste dispositivo.", "success");
+    } catch (error) {
+      toast(error.message, "error");
+    }
+  });
   $("#search").addEventListener("input", function () { S.search = this.value; renderList(); });
   $("#btn-add").addEventListener("click", function () { openAccountForm("add"); });
   $("#lock-now").addEventListener("click", function () { lockApp(); });
@@ -1076,7 +1100,7 @@ function bindStatic() {
     setBusy(submit, true);
     try {
       await saveSettingsObject(settings);
-      toast("Preferências salvas.", "success");
+      toast("Ajustes salvos.", "success");
     } catch (error) {
       toast(error.message, "error");
     } finally {
@@ -1099,7 +1123,7 @@ function init() {
 
 init();
 
-/* RiftVault — funções do painel League (suite). */
+/* Fable & Fang — funções do painel League (suite). */
 function hasMasterPassword() {
   return Boolean(S.status && S.status.has_master_password);
 }
@@ -1158,8 +1182,12 @@ function syncLockFields() {
   const useMaster = setup ? Boolean($("#use-master") && $("#use-master").checked) : hasMasterPassword();
   const fields = $("#master-fields");
   const toggle = $("#master-toggle-row");
+  const rememberRow = $("#remember-row");
+  const rememberBox = $("#remember-device");
   if (toggle) toggle.classList.toggle("hidden", !setup);
   if (fields) fields.classList.toggle("hidden", !useMaster);
+  if (rememberRow) rememberRow.classList.toggle("hidden", !useMaster);
+  if (rememberBox) rememberBox.checked = setup ? false : Boolean(S.status && S.status.remember_device);
   const password = $("#lock-password");
   if (password) password.required = useMaster;
   const confirmField = $("#lock-confirm-field");
@@ -1167,10 +1195,10 @@ function syncLockFields() {
   const confirm = $("#lock-confirm");
   if (confirm) confirm.required = setup && useMaster;
   setText($("#lock-submit"), setup
-    ? (useMaster ? "Criar cofre protegido" : "Criar cofre sem senha")
-    : (useMaster ? "Desbloquear" : "Abrir RiftVault"));
+    ? (useMaster ? "Criar espaço protegido" : "Criar espaço sem senha")
+    : (useMaster ? "Entrar" : "Abrir meu espaço"));
   if (setup) {
-    setText($("#lock-strength"), useMaster ? "Mínimo de 12 caracteres. Use uma frase longa e única." : "Sem senha mestra, o cofre abre direto e usa o DPAPI deste usuário Windows.");
+    setText($("#lock-strength"), useMaster ? "Mínimo de 12 caracteres. Use uma frase longa e única." : "Sem senha mestra, o arquivo abre direto e usa o DPAPI deste usuário Windows.");
   } else {
     setText($("#lock-strength"), "");
   }
@@ -1183,29 +1211,33 @@ function refreshDashboard(force) {
     return Promise.resolve();
   }
   S.dashBusy = true;
-  return Promise.allSettled([
-    call("live_overview"),
-    call("live_champions"),
-    call("live_matches", { limit: 5 })
-  ]).then(function (results) {
-    const overview = results[0].status === "fulfilled" ? results[0].value : null;
-    const champions = results[1].status === "fulfilled" ? results[1].value : [];
-    const matches = results[2].status === "fulfilled" ? results[2].value : [];
+  S.dashLoading = true;
+  renderLive();
+  renderChrome();
+  // O overview é a leitura crítica. Campeões e partidas carregam depois,
+  // sem bloquear a primeira pintura do painel.
+  const overviewPromise = call("live_overview").then(function (overview) {
     S.dash = overview;
-    S.champions = Array.isArray(champions) ? champions : [];
-    S.matches = Array.isArray(matches) ? matches : [];
     S.lcu.league = Boolean(overview);
     S.lcuChecked = new Date().toISOString();
+    S.dashLoading = false;
     S.dashBusy = false;
     renderDashboard();
-    renderChampions();
-    renderMatches();
     renderChrome();
     if (!S.profile) loadProfilePreview(false).then(applyDashArt).catch(function () {});
     else applyDashArt();
+    return true;
   }).catch(function () {
+    S.dashLoading = false;
     S.dashBusy = false;
+    S.lcuChecked = new Date().toISOString();
+    renderDashboard();
+    renderChrome();
+    return false;
   });
+  loadChampions();
+  loadMatches(5);
+  return overviewPromise;
 }
 
 function renderDashboard() {
@@ -1213,11 +1245,13 @@ function renderDashboard() {
   const summoner = overview && overview.summoner;
   const account = dashboardAccount();
   if (summoner) {
-    setText($("#dash-title"), "Bom te ver, " + summoner.name.split("#")[0]);
+    setText($("#dash-title"), "Bom te ver, " + summoner.name.split("#")[0] + ".");
+      setText($("#dash-title-em"), "o espelho está aberto.");
     setText($("#dash-sub"), phaseLabel(overview.phase) + " · atualizado " + ageLabel(overview.updated_at));
   } else {
-    setText($("#dash-title"), "Seu QG no League");
-    setText($("#dash-sub"), S.lcu.league ? "Cliente aberto, mas o painel ainda não respondeu. Tente atualizar." : "Abra o cliente para carregar o painel. Os dados vêm da LCU local deste computador.");
+    setText($("#dash-title"), "Sua história,");
+    setText($("#dash-title-em"), "em duas vozes.");
+    setText($("#dash-sub"), S.dashLoading ? "Consultando a LCU local deste computador…" : (S.lcu.league ? "Cliente aberto, mas o painel ainda não respondeu. Tente atualizar." : "Abra o cliente para carregar o painel. Os dados vêm da LCU local deste computador."));
   }
   const solo = overview && overview.solo;
   const flex = overview && overview.flex;
@@ -1228,7 +1262,7 @@ function renderDashboard() {
   setText($("#dash-flex"), flex ? rankShort(flex) : "Sem elo");
   setText($("#dash-flex-meta"), flex ? flex.lp + " LP · " + winRate(flex) : "Sem dados");
   setText($("#dash-account"), account ? account.label : "Nenhuma conta");
-  setText($("#dash-account-meta"), account ? (account.riot_id || account.masked_email || "no cofre") : S.accounts.length + " conta(s) no cofre");
+  setText($("#dash-account-meta"), account ? (account.riot_id || account.masked_email || "na matilha") : S.accounts.length + " conta(s) na matilha");
   const ready = overview && overview.phase === "ReadyCheck";
   $("#dash-accept").classList.toggle("hidden", !ready);
   renderLive();
@@ -1243,9 +1277,11 @@ function renderLive() {
   const dot = $("#live-dot");
   const body = $("#live-body");
   if (!overview) {
-    setText(phaseNode, "Desconectado");
-    if (dot) dot.className = "status-dot off";
-    body.innerHTML = '<div class="empty compact">Nenhum cliente League detectado. Abra o League of Legends para ativar o painel.</div>';
+    setText(phaseNode, S.dashLoading ? "Conectando…" : "Desconectado");
+    if (dot) dot.className = "status-dot " + (S.dashLoading ? "busy" : "off");
+    body.innerHTML = S.dashLoading
+      ? '<div class="empty compact">Consultando a LCU local…</div>'
+      : '<div class="empty compact">Nenhum cliente League detectado. Abra o League of Legends para ativar o painel.</div>';
     return;
   }
   setText(phaseNode, phaseLabel(overview.phase));
@@ -1305,14 +1341,20 @@ function renderMiniMatches() {
 }
 
 async function loadChampions() {
+  if (S.championsBusy) return;
+  S.championsBusy = true;
   try {
     const champions = await call("live_champions");
     S.champions = Array.isArray(champions) ? champions : [];
     S.lcu.league = true;
+    S.lcuChecked = new Date().toISOString();
   } catch (_) {
     S.champions = [];
+  } finally {
+    S.championsBusy = false;
   }
   renderChampions();
+  renderMiniChampions();
   renderChrome();
 }
 
@@ -1330,15 +1372,22 @@ function renderChampions() {
   }).join("");
 }
 
-async function loadMatches() {
+async function loadMatches(limit) {
+  if (S.matchesBusy) return;
+  S.matchesBusy = true;
   try {
-    const matches = await call("live_matches", { limit: 10 });
+    const matches = await call("live_matches", { limit: limit || 10 });
     S.matches = Array.isArray(matches) ? matches : [];
     S.lcu.league = true;
+    S.lcuChecked = new Date().toISOString();
   } catch (_) {
     S.matches = [];
+  } finally {
+    S.matchesBusy = false;
   }
   renderMatches();
+  renderMiniMatches();
+  renderChrome();
 }
 
 function renderMatches() {
@@ -1659,9 +1708,9 @@ async function saveAutoAccept(enabled) {
 }
 
 function removeMasterPassword() {
-  const body = '<div class="callout danger">' + icon("alert") + '<span>Remover a senha mestra deixa o cofre protegido apenas pelo DPAPI deste usuário Windows. Um backup é mantido.</span></div>' +
+  const body = '<div class="callout danger">' + icon("alert") + '<span>Remover a senha mestra deixa o arquivo protegido apenas pelo DPAPI deste usuário Windows. Um backup é mantido.</span></div>' +
     '<div class="field"><label for="master-remove-current">Senha mestra atual</label><input id="master-remove-current" class="input" type="password" autocomplete="current-password" required /></div>';
-  const html = formModal("Remover senha mestra", "Confirme a senha atual para re-cifrar o cofre sem senha.", body, "Remover senha", true);
+  const html = formModal("Remover senha mestra", "Confirme a senha atual para re-cifrar o arquivo sem senha.", body, "Remover senha", true);
   openModal(html, function (root) {
     root.querySelector("form").addEventListener("submit", async function (event) {
       event.preventDefault();

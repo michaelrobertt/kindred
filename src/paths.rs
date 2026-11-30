@@ -14,12 +14,24 @@ fn project_dirs() -> Result<ProjectDirs> {
 }
 
 pub fn data_dir() -> Result<PathBuf> {
+    // Override explícito para testes de integração e execução portátil.
+    // Sem ele, o caminho vem das pastas conhecidas do Windows.
+    if let Some(dir) = std::env::var_os("RIFTVault_DATA_DIR") {
+        let dir = PathBuf::from(dir);
+        std::fs::create_dir_all(&dir)?;
+        return Ok(dir);
+    }
     let dir = project_dirs()?.data_local_dir().to_path_buf();
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
 }
 
 pub fn config_dir() -> Result<PathBuf> {
+    if let Some(dir) = std::env::var_os("RIFTVault_CONFIG_DIR") {
+        let dir = PathBuf::from(dir);
+        std::fs::create_dir_all(&dir)?;
+        return Ok(dir);
+    }
     let dir = project_dirs()?.config_local_dir().to_path_buf();
     std::fs::create_dir_all(&dir)?;
     Ok(dir)

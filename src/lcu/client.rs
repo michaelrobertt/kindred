@@ -21,6 +21,16 @@ pub struct LcuClient {
     http: Client,
 }
 
+impl Clone for LcuClient {
+    fn clone(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            password: self.password.clone(),
+            http: self.http.clone(),
+        }
+    }
+}
+
 impl LcuClient {
     pub fn new(lock: &Lockfile) -> Result<Self> {
         Self::with_base(lock.base_url(), lock.password.expose())
@@ -54,10 +64,21 @@ impl LcuClient {
     }
 
     pub fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
+        self.get_with_timeout(path, Duration::from_secs(8))
+    }
+
+    /// Leitura com prazo explícito. O dashboard usa prazos curtos para não
+    /// transformar um endpoint lento da LCU em tela "desconectada".
+    pub fn get_with_timeout<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        timeout: Duration,
+    ) -> Result<T> {
         let response = self
             .request(Method::GET, path)
+            .timeout(timeout)
             .send()
-            .map_err(|e| Error::LcuHttp(e.to_string()))?;
+            .map_err(map_reqwest)?;
         let status = response.status();
         if !status.is_success() {
             return Err(Error::LcuHttp(format!("{path}: HTTP {status}")));
@@ -79,10 +100,19 @@ impl LcuClient {
     }
 
     pub fn get_optional<T: DeserializeOwned>(&self, path: &str) -> Result<Option<T>> {
+        self.get_optional_with_timeout(path, Duration::from_secs(8))
+    }
+
+    pub fn get_optional_with_timeout<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        timeout: Duration,
+    ) -> Result<Option<T>> {
         let response = self
             .request(Method::GET, path)
+            .timeout(timeout)
             .send()
-            .map_err(|e| Error::LcuHttp(e.to_string()))?;
+            .map_err(map_reqwest)?;
         let status = response.status();
         if status == StatusCode::NOT_FOUND {
             return Ok(None);
@@ -106,7 +136,7 @@ impl LcuClient {
         if let Some(body) = body {
             request = request.json(body);
         }
-        let response = request.send().map_err(|e| Error::LcuHttp(e.to_string()))?;
+        let response = request.send().map_err(map_reqwest)?;
         let status = response.status();
         let bytes = read_limited(response)?;
         let value = if bytes.is_empty() {
@@ -121,7 +151,7 @@ impl LcuClient {
         let response = self
             .request(Method::DELETE, path)
             .send()
-            .map_err(|e| Error::LcuHttp(e.to_string()))?;
+            .map_err(map_reqwest)?;
         Ok(response.status())
     }
 
@@ -151,6 +181,14 @@ impl LcuClient {
             std::thread::sleep(Duration::from_millis(300));
         }
         false
+    }
+}
+
+fn map_reqwest(error: reqwest::Error) -> Error {
+    if error.is_timeout() {
+        Error::LcuTimeout
+    } else {
+        Error::LcuHttp(error.to_string())
     }
 }
 

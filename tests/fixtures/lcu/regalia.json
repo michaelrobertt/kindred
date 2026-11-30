@@ -1,0 +1,16 @@
+{
+    "bannerType":  "blank",
+    "crestType":  "prestige",
+    "highestRankedEntry":  {
+                               "division":  "NA",
+                               "queueType":  "RANKED_SOLO_5x5",
+                               "splitRewardLevel":  0,
+                               "tier":  "MASTER"
+                           },
+    "lastSeasonHighestRank":  "MASTER",
+    "preferredBannerType":  "blank",
+    "preferredCrestType":  "prestige",
+    "profileIconId":  7332,
+    "selectedPrestigeCrest":  16,
+    "summonerLevel":  841
+}

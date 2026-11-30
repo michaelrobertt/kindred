@@ -1,0 +1,1639 @@
+{
+    "accountId":  0,
+    "games":  {
+                  "gameBeginDate":  "",
+                  "gameCount":  6,
+                  "gameEndDate":  "",
+                  "gameIndexBegin":  0,
+                  "gameIndexEnd":  5,
+                  "games":  [
+                                {
+                                    "endOfGameResult":  "GameComplete",
+                                    "gameCreation":  1795909139336,
+                                    "gameCreationDate":  "2026-11-28T23:38:59.336Z",
+                                    "gameDuration":  1602,
+                                    "gameId":  3308895595,
+                                    "gameMode":  "CLASSIC",
+                                    "gameModeMutators":  [
+
+                                                         ],
+                                    "gameType":  "MATCHED_GAME",
+                                    "gameVersion":  "16.23.841.8428",
+                                    "mapId":  11,
+                                    "participantIdentities":  [
+                                                                  {
+                                                                      "participantId":  2,
+                                                                      "player":  {
+                                                                                     "accountId":  0,
+                                                                                     "currentAccountId":  0,
+                                                                                     "currentPlatformId":  "BR1",
+                                                                                     "gameName":  "Teste",
+                                                                                     "matchHistoryUri":  "",
+                                                                                     "platformId":  "BR1",
+                                                                                     "profileIcon":  7332,
+                                                                                     "puuid":  "00000000-0000-0000-0000-000000000000",
+                                                                                     "summonerId":  0,
+                                                                                     "summonerName":  "Teste",
+                                                                                     "tagLine":  "BR1"
+                                                                                 }
+                                                                  }
+                                                              ],
+                                    "participants":  [
+                                                         {
+                                                             "championId":  203,
+                                                             "highestAchievedSeasonTier":  "",
+                                                             "participantId":  2,
+                                                             "spell1Id":  11,
+                                                             "spell2Id":  4,
+                                                             "stats":  {
+                                                                           "assists":  9,
+                                                                           "causedEarlySurrender":  false,
+                                                                           "causedGameEndFromIGNBSurrender":  false,
+                                                                           "champLevel":  17,
+                                                                           "combatPlayerScore":  0,
+                                                                           "damageDealtToObjectives":  76016,
+                                                                           "damageDealtToTurrets":  10145,
+                                                                           "damageSelfMitigated":  11707,
+                                                                           "deaths":  2,
+                                                                           "doubleKills":  1,
+                                                                           "earlySurrenderAccomplice":  false,
+                                                                           "firstBloodAssist":  false,
+                                                                           "firstBloodKill":  false,
+                                                                           "firstInhibitorAssist":  false,
+                                                                           "firstInhibitorKill":  false,
+                                                                           "firstTowerAssist":  false,
+                                                                           "firstTowerKill":  false,
+                                                                           "gameEndedInEarlySurrender":  false,
+                                                                           "gameEndedInIGNBSurrender":  false,
+                                                                           "gameEndedInSurrender":  false,
+                                                                           "goldEarned":  14859,
+                                                                           "goldSpent":  13850,
+                                                                           "inhibitorKills":  1,
+                                                                           "item0":  3031,
+                                                                           "item1":  3033,
+                                                                           "item2":  6676,
+                                                                           "item3":  3094,
+                                                                           "item4":  0,
+                                                                           "item5":  3006,
+                                                                           "item6":  3364,
+                                                                           "killingSprees":  2,
+                                                                           "kills":  11,
+                                                                           "largestCriticalStrike":  1490,
+                                                                           "largestKillingSpree":  6,
+                                                                           "largestMultiKill":  3,
+                                                                           "longestTimeSpentLiving":  464,
+                                                                           "magicDamageDealt":  28792,
+                                                                           "magicDamageDealtToChampions":  1633,
+                                                                           "magicalDamageTaken":  7494,
+                                                                           "neutralMinionsKilled":  191,
+                                                                           "neutralMinionsKilledEnemyJungle":  0,
+                                                                           "neutralMinionsKilledTeamJungle":  0,
+                                                                           "objectivePlayerScore":  0,
+                                                                           "participantId":  2,
+                                                                           "pentaKills":  0,
+                                                                           "perk0":  8005,
+                                                                           "perk0Var1":  1911,
+                                                                           "perk0Var2":  1911,
+                                                                           "perk0Var3":  0,
+                                                                           "perk1":  9111,
+                                                                           "perk1Var1":  1165,
+                                                                           "perk1Var2":  400,
+                                                                           "perk1Var3":  0,
+                                                                           "perk2":  9104,
+                                                                           "perk2Var1":  8,
+                                                                           "perk2Var2":  30,
+                                                                           "perk2Var3":  0,
+                                                                           "perk3":  8014,
+                                                                           "perk3Var1":  1213,
+                                                                           "perk3Var2":  0,
+                                                                           "perk3Var3":  0,
+                                                                           "perk4":  8143,
+                                                                           "perk4Var1":  915,
+                                                                           "perk4Var2":  0,
+                                                                           "perk4Var3":  0,
+                                                                           "perk5":  8105,
+                                                                           "perk5Var1":  40,
+                                                                           "perk5Var2":  5,
+                                                                           "perk5Var3":  0,
+                                                                           "perkPrimaryStyle":  8000,
+                                                                           "perkSubStyle":  8100,
+                                                                           "physicalDamageDealt":  195947,
+                                                                           "physicalDamageDealtToChampions":  17926,
+                                                                           "physicalDamageTaken":  14552,
+                                                                           "playerAugment1":  0,
+                                                                           "playerAugment2":  0,
+                                                                           "playerAugment3":  0,
+                                                                           "playerAugment4":  0,
+                                                                           "playerAugment5":  0,
+                                                                           "playerAugment6":  0,
+                                                                           "playerScore0":  0,
+                                                                           "playerScore1":  0,
+                                                                           "playerScore2":  0,
+                                                                           "playerScore3":  0,
+                                                                           "playerScore4":  0,
+                                                                           "playerScore5":  0,
+                                                                           "playerScore6":  0,
+                                                                           "playerScore7":  0,
+                                                                           "playerScore8":  0,
+                                                                           "playerScore9":  0,
+                                                                           "playerSubteamId":  0,
+                                                                           "quadraKills":  0,
+                                                                           "roleBoundItem":  1209,
+                                                                           "sightWardsBoughtInGame":  0,
+                                                                           "subteamPlacement":  0,
+                                                                           "teamEarlySurrendered":  false,
+                                                                           "timeCCingOthers":  11,
+                                                                           "totalDamageDealt":  346086,
+                                                                           "totalDamageDealtToChampions":  22167,
+                                                                           "totalDamageTaken":  22328,
+                                                                           "totalHeal":  18534,
+                                                                           "totalMinionsKilled":  40,
+                                                                           "totalPlayerScore":  0,
+                                                                           "totalScoreRank":  0,
+                                                                           "totalTimeCrowdControlDealt":  283,
+                                                                           "totalUnitsHealed":  23,
+                                                                           "tripleKills":  1,
+                                                                           "trueDamageDealt":  121346,
+                                                                           "trueDamageDealtToChampions":  2607,
+                                                                           "trueDamageTaken":  281,
+                                                                           "turretKills":  2,
+                                                                           "unrealKills":  0,
+                                                                           "visionScore":  37,
+                                                                           "visionWardsBoughtInGame":  2,
+                                                                           "wardsKilled":  8,
+                                                                           "wardsPlaced":  4,
+                                                                           "wasSevereTransgressor":  false,
+                                                                           "win":  true
+                                                                       },
+                                                             "teamId":  100,
+                                                             "timeline":  {
+                                                                              "creepsPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "csDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "damageTakenDiffPerMinDeltas":  {
+
+                                                                                                              },
+                                                                              "damageTakenPerMinDeltas":  {
+
+                                                                                                          },
+                                                                              "goldPerMinDeltas":  {
+
+                                                                                                   },
+                                                                              "lane":  "JUNGLE",
+                                                                              "participantId":  2,
+                                                                              "role":  "NONE",
+                                                                              "xpDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "xpPerMinDeltas":  {
+
+                                                                                                 }
+                                                                          }
+                                                         }
+                                                     ],
+                                    "platformId":  "BR1",
+                                    "queueId":  420,
+                                    "seasonId":  0,
+                                    "teams":  [
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  64,
+                                                                       "pickTurn":  1
+                                                                   },
+                                                                   {
+                                                                       "championId":  16,
+                                                                       "pickTurn":  2
+                                                                   },
+                                                                   {
+                                                                       "championId":  -1,
+                                                                       "pickTurn":  3
+                                                                   },
+                                                                   {
+                                                                       "championId":  117,
+                                                                       "pickTurn":  4
+                                                                   },
+                                                                   {
+                                                                       "championId":  107,
+                                                                       "pickTurn":  5
+                                                                   }
+                                                               ],
+                                                      "baronKills":  1,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  4,
+                                                      "firstBaron":  true,
+                                                      "firstBlood":  true,
+                                                      "firstDargon":  true,
+                                                      "firstInhibitor":  true,
+                                                      "firstTower":  true,
+                                                      "hordeKills":  3,
+                                                      "inhibitorKills":  2,
+                                                      "riftHeraldKills":  1,
+                                                      "teamId":  100,
+                                                      "towerKills":  10,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Win"
+                                                  },
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  -1,
+                                                                       "pickTurn":  6
+                                                                   },
+                                                                   {
+                                                                       "championId":  432,
+                                                                       "pickTurn":  7
+                                                                   },
+                                                                   {
+                                                                       "championId":  11,
+                                                                       "pickTurn":  8
+                                                                   },
+                                                                   {
+                                                                       "championId":  246,
+                                                                       "pickTurn":  9
+                                                                   },
+                                                                   {
+                                                                       "championId":  157,
+                                                                       "pickTurn":  10
+                                                                   }
+                                                               ],
+                                                      "baronKills":  0,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  0,
+                                                      "firstBaron":  false,
+                                                      "firstBlood":  false,
+                                                      "firstDargon":  false,
+                                                      "firstInhibitor":  false,
+                                                      "firstTower":  false,
+                                                      "hordeKills":  0,
+                                                      "inhibitorKills":  0,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  200,
+                                                      "towerKills":  3,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Fail"
+                                                  }
+                                              ]
+                                },
+                                {
+                                    "endOfGameResult":  "GameComplete",
+                                    "gameCreation":  1795906925500,
+                                    "gameCreationDate":  "2026-11-28T23:02:05.500Z",
+                                    "gameDuration":  1924,
+                                    "gameId":  3308880571,
+                                    "gameMode":  "CLASSIC",
+                                    "gameModeMutators":  [
+
+                                                         ],
+                                    "gameType":  "MATCHED_GAME",
+                                    "gameVersion":  "16.23.841.8428",
+                                    "mapId":  11,
+                                    "participantIdentities":  [
+                                                                  {
+                                                                      "participantId":  2,
+                                                                      "player":  {
+                                                                                     "accountId":  0,
+                                                                                     "currentAccountId":  0,
+                                                                                     "currentPlatformId":  "BR1",
+                                                                                     "gameName":  "Teste",
+                                                                                     "matchHistoryUri":  "",
+                                                                                     "platformId":  "BR1",
+                                                                                     "profileIcon":  7332,
+                                                                                     "puuid":  "00000000-0000-0000-0000-000000000000",
+                                                                                     "summonerId":  0,
+                                                                                     "summonerName":  "Teste",
+                                                                                     "tagLine":  "BR1"
+                                                                                 }
+                                                                  }
+                                                              ],
+                                    "participants":  [
+                                                         {
+                                                             "championId":  104,
+                                                             "highestAchievedSeasonTier":  "",
+                                                             "participantId":  2,
+                                                             "spell1Id":  11,
+                                                             "spell2Id":  4,
+                                                             "stats":  {
+                                                                           "assists":  9,
+                                                                           "causedEarlySurrender":  false,
+                                                                           "causedGameEndFromIGNBSurrender":  false,
+                                                                           "champLevel":  16,
+                                                                           "combatPlayerScore":  0,
+                                                                           "damageDealtToObjectives":  32865,
+                                                                           "damageDealtToTurrets":  1263,
+                                                                           "damageSelfMitigated":  23155,
+                                                                           "deaths":  8,
+                                                                           "doubleKills":  0,
+                                                                           "earlySurrenderAccomplice":  false,
+                                                                           "firstBloodAssist":  false,
+                                                                           "firstBloodKill":  false,
+                                                                           "firstInhibitorAssist":  false,
+                                                                           "firstInhibitorKill":  false,
+                                                                           "firstTowerAssist":  false,
+                                                                           "firstTowerKill":  false,
+                                                                           "gameEndedInEarlySurrender":  false,
+                                                                           "gameEndedInIGNBSurrender":  false,
+                                                                           "gameEndedInSurrender":  false,
+                                                                           "goldEarned":  14075,
+                                                                           "goldSpent":  13900,
+                                                                           "inhibitorKills":  0,
+                                                                           "item0":  3111,
+                                                                           "item1":  6676,
+                                                                           "item2":  3031,
+                                                                           "item3":  3036,
+                                                                           "item4":  1038,
+                                                                           "item5":  2019,
+                                                                           "item6":  3364,
+                                                                           "killingSprees":  1,
+                                                                           "kills":  6,
+                                                                           "largestCriticalStrike":  1666,
+                                                                           "largestKillingSpree":  2,
+                                                                           "largestMultiKill":  1,
+                                                                           "longestTimeSpentLiving":  608,
+                                                                           "magicDamageDealt":  3979,
+                                                                           "magicDamageDealtToChampions":  1315,
+                                                                           "magicalDamageTaken":  14053,
+                                                                           "neutralMinionsKilled":  201,
+                                                                           "neutralMinionsKilledEnemyJungle":  0,
+                                                                           "neutralMinionsKilledTeamJungle":  0,
+                                                                           "objectivePlayerScore":  0,
+                                                                           "participantId":  2,
+                                                                           "pentaKills":  0,
+                                                                           "perk0":  8128,
+                                                                           "perk0Var1":  1593,
+                                                                           "perk0Var2":  18,
+                                                                           "perk0Var3":  0,
+                                                                           "perk1":  8143,
+                                                                           "perk1Var1":  1162,
+                                                                           "perk1Var2":  0,
+                                                                           "perk1Var3":  0,
+                                                                           "perk2":  8140,
+                                                                           "perk2Var1":  15,
+                                                                           "perk2Var2":  0,
+                                                                           "perk2Var3":  0,
+                                                                           "perk3":  8135,
+                                                                           "perk3Var1":  450,
+                                                                           "perk3Var2":  5,
+                                                                           "perk3Var3":  0,
+                                                                           "perk4":  8014,
+                                                                           "perk4Var1":  1243,
+                                                                           "perk4Var2":  0,
+                                                                           "perk4Var3":  0,
+                                                                           "perk5":  9104,
+                                                                           "perk5Var1":  11,
+                                                                           "perk5Var2":  10,
+                                                                           "perk5Var3":  0,
+                                                                           "perkPrimaryStyle":  8100,
+                                                                           "perkSubStyle":  8000,
+                                                                           "physicalDamageDealt":  191861,
+                                                                           "physicalDamageDealtToChampions":  24064,
+                                                                           "physicalDamageTaken":  11951,
+                                                                           "playerAugment1":  0,
+                                                                           "playerAugment2":  0,
+                                                                           "playerAugment3":  0,
+                                                                           "playerAugment4":  0,
+                                                                           "playerAugment5":  0,
+                                                                           "playerAugment6":  0,
+                                                                           "playerScore0":  0,
+                                                                           "playerScore1":  0,
+                                                                           "playerScore2":  0,
+                                                                           "playerScore3":  0,
+                                                                           "playerScore4":  0,
+                                                                           "playerScore5":  0,
+                                                                           "playerScore6":  0,
+                                                                           "playerScore7":  0,
+                                                                           "playerScore8":  0,
+                                                                           "playerScore9":  0,
+                                                                           "playerSubteamId":  0,
+                                                                           "quadraKills":  0,
+                                                                           "roleBoundItem":  1209,
+                                                                           "sightWardsBoughtInGame":  0,
+                                                                           "subteamPlacement":  0,
+                                                                           "teamEarlySurrendered":  false,
+                                                                           "timeCCingOthers":  25,
+                                                                           "totalDamageDealt":  294590,
+                                                                           "totalDamageDealtToChampions":  28495,
+                                                                           "totalDamageTaken":  28371,
+                                                                           "totalHeal":  5672,
+                                                                           "totalMinionsKilled":  36,
+                                                                           "totalPlayerScore":  0,
+                                                                           "totalScoreRank":  0,
+                                                                           "totalTimeCrowdControlDealt":  684,
+                                                                           "totalUnitsHealed":  1,
+                                                                           "tripleKills":  0,
+                                                                           "trueDamageDealt":  98749,
+                                                                           "trueDamageDealtToChampions":  3114,
+                                                                           "trueDamageTaken":  2366,
+                                                                           "turretKills":  0,
+                                                                           "unrealKills":  0,
+                                                                           "visionScore":  48,
+                                                                           "visionWardsBoughtInGame":  0,
+                                                                           "wardsKilled":  9,
+                                                                           "wardsPlaced":  2,
+                                                                           "wasSevereTransgressor":  false,
+                                                                           "win":  false
+                                                                       },
+                                                             "teamId":  100,
+                                                             "timeline":  {
+                                                                              "creepsPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "csDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "damageTakenDiffPerMinDeltas":  {
+
+                                                                                                              },
+                                                                              "damageTakenPerMinDeltas":  {
+
+                                                                                                          },
+                                                                              "goldPerMinDeltas":  {
+
+                                                                                                   },
+                                                                              "lane":  "JUNGLE",
+                                                                              "participantId":  2,
+                                                                              "role":  "NONE",
+                                                                              "xpDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "xpPerMinDeltas":  {
+
+                                                                                                 }
+                                                                          }
+                                                         }
+                                                     ],
+                                    "platformId":  "BR1",
+                                    "queueId":  420,
+                                    "seasonId":  0,
+                                    "teams":  [
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  33,
+                                                                       "pickTurn":  1
+                                                                   },
+                                                                   {
+                                                                       "championId":  555,
+                                                                       "pickTurn":  2
+                                                                   },
+                                                                   {
+                                                                       "championId":  7,
+                                                                       "pickTurn":  3
+                                                                   },
+                                                                   {
+                                                                       "championId":  64,
+                                                                       "pickTurn":  4
+                                                                   },
+                                                                   {
+                                                                       "championId":  157,
+                                                                       "pickTurn":  5
+                                                                   }
+                                                               ],
+                                                      "baronKills":  0,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  2,
+                                                      "firstBaron":  false,
+                                                      "firstBlood":  true,
+                                                      "firstDargon":  true,
+                                                      "firstInhibitor":  false,
+                                                      "firstTower":  true,
+                                                      "hordeKills":  3,
+                                                      "inhibitorKills":  0,
+                                                      "riftHeraldKills":  1,
+                                                      "teamId":  100,
+                                                      "towerKills":  5,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Fail"
+                                                  },
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  36,
+                                                                       "pickTurn":  6
+                                                                   },
+                                                                   {
+                                                                       "championId":  11,
+                                                                       "pickTurn":  7
+                                                                   },
+                                                                   {
+                                                                       "championId":  30,
+                                                                       "pickTurn":  8
+                                                                   },
+                                                                   {
+                                                                       "championId":  777,
+                                                                       "pickTurn":  9
+                                                                   },
+                                                                   {
+                                                                       "championId":  -1,
+                                                                       "pickTurn":  10
+                                                                   }
+                                                               ],
+                                                      "baronKills":  1,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  2,
+                                                      "firstBaron":  true,
+                                                      "firstBlood":  false,
+                                                      "firstDargon":  false,
+                                                      "firstInhibitor":  true,
+                                                      "firstTower":  false,
+                                                      "hordeKills":  0,
+                                                      "inhibitorKills":  2,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  200,
+                                                      "towerKills":  10,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Win"
+                                                  }
+                                              ]
+                                },
+                                {
+                                    "endOfGameResult":  "GameComplete",
+                                    "gameCreation":  1795905088488,
+                                    "gameCreationDate":  "2026-11-28T22:31:28.488Z",
+                                    "gameDuration":  1454,
+                                    "gameId":  3308868729,
+                                    "gameMode":  "CLASSIC",
+                                    "gameModeMutators":  [
+
+                                                         ],
+                                    "gameType":  "MATCHED_GAME",
+                                    "gameVersion":  "16.23.841.8428",
+                                    "mapId":  11,
+                                    "participantIdentities":  [
+                                                                  {
+                                                                      "participantId":  7,
+                                                                      "player":  {
+                                                                                     "accountId":  0,
+                                                                                     "currentAccountId":  0,
+                                                                                     "currentPlatformId":  "BR1",
+                                                                                     "gameName":  "Teste",
+                                                                                     "matchHistoryUri":  "",
+                                                                                     "platformId":  "BR1",
+                                                                                     "profileIcon":  7332,
+                                                                                     "puuid":  "00000000-0000-0000-0000-000000000000",
+                                                                                     "summonerId":  0,
+                                                                                     "summonerName":  "Teste",
+                                                                                     "tagLine":  "BR1"
+                                                                                 }
+                                                                  }
+                                                              ],
+                                    "participants":  [
+                                                         {
+                                                             "championId":  104,
+                                                             "highestAchievedSeasonTier":  "",
+                                                             "participantId":  7,
+                                                             "spell1Id":  11,
+                                                             "spell2Id":  4,
+                                                             "stats":  {
+                                                                           "assists":  3,
+                                                                           "causedEarlySurrender":  false,
+                                                                           "causedGameEndFromIGNBSurrender":  false,
+                                                                           "champLevel":  14,
+                                                                           "combatPlayerScore":  0,
+                                                                           "damageDealtToObjectives":  24370,
+                                                                           "damageDealtToTurrets":  0,
+                                                                           "damageSelfMitigated":  12060,
+                                                                           "deaths":  9,
+                                                                           "doubleKills":  2,
+                                                                           "earlySurrenderAccomplice":  false,
+                                                                           "firstBloodAssist":  false,
+                                                                           "firstBloodKill":  false,
+                                                                           "firstInhibitorAssist":  false,
+                                                                           "firstInhibitorKill":  false,
+                                                                           "firstTowerAssist":  false,
+                                                                           "firstTowerKill":  false,
+                                                                           "gameEndedInEarlySurrender":  false,
+                                                                           "gameEndedInIGNBSurrender":  false,
+                                                                           "gameEndedInSurrender":  false,
+                                                                           "goldEarned":  12200,
+                                                                           "goldSpent":  11775,
+                                                                           "inhibitorKills":  0,
+                                                                           "item0":  6676,
+                                                                           "item1":  1037,
+                                                                           "item2":  3047,
+                                                                           "item3":  6697,
+                                                                           "item4":  3036,
+                                                                           "item5":  0,
+                                                                           "item6":  3364,
+                                                                           "killingSprees":  2,
+                                                                           "kills":  10,
+                                                                           "largestCriticalStrike":  391,
+                                                                           "largestKillingSpree":  5,
+                                                                           "largestMultiKill":  2,
+                                                                           "longestTimeSpentLiving":  309,
+                                                                           "magicDamageDealt":  2350,
+                                                                           "magicDamageDealtToChampions":  717,
+                                                                           "magicalDamageTaken":  9933,
+                                                                           "neutralMinionsKilled":  148,
+                                                                           "neutralMinionsKilledEnemyJungle":  0,
+                                                                           "neutralMinionsKilledTeamJungle":  0,
+                                                                           "objectivePlayerScore":  0,
+                                                                           "participantId":  7,
+                                                                           "pentaKills":  0,
+                                                                           "perk0":  8128,
+                                                                           "perk0Var1":  1180,
+                                                                           "perk0Var2":  14,
+                                                                           "perk0Var3":  0,
+                                                                           "perk1":  8143,
+                                                                           "perk1Var1":  774,
+                                                                           "perk1Var2":  0,
+                                                                           "perk1Var3":  0,
+                                                                           "perk2":  8140,
+                                                                           "perk2Var1":  13,
+                                                                           "perk2Var2":  0,
+                                                                           "perk2Var3":  0,
+                                                                           "perk3":  8135,
+                                                                           "perk3Var1":  450,
+                                                                           "perk3Var2":  5,
+                                                                           "perk3Var3":  0,
+                                                                           "perk4":  8014,
+                                                                           "perk4Var1":  483,
+                                                                           "perk4Var2":  0,
+                                                                           "perk4Var3":  0,
+                                                                           "perk5":  9104,
+                                                                           "perk5Var1":  9,
+                                                                           "perk5Var2":  40,
+                                                                           "perk5Var3":  0,
+                                                                           "perkPrimaryStyle":  8100,
+                                                                           "perkSubStyle":  8000,
+                                                                           "physicalDamageDealt":  154912,
+                                                                           "physicalDamageDealtToChampions":  15513,
+                                                                           "physicalDamageTaken":  11024,
+                                                                           "playerAugment1":  0,
+                                                                           "playerAugment2":  0,
+                                                                           "playerAugment3":  0,
+                                                                           "playerAugment4":  0,
+                                                                           "playerAugment5":  0,
+                                                                           "playerAugment6":  0,
+                                                                           "playerScore0":  0,
+                                                                           "playerScore1":  0,
+                                                                           "playerScore2":  0,
+                                                                           "playerScore3":  0,
+                                                                           "playerScore4":  0,
+                                                                           "playerScore5":  0,
+                                                                           "playerScore6":  0,
+                                                                           "playerScore7":  0,
+                                                                           "playerScore8":  0,
+                                                                           "playerScore9":  0,
+                                                                           "playerSubteamId":  0,
+                                                                           "quadraKills":  0,
+                                                                           "roleBoundItem":  1209,
+                                                                           "sightWardsBoughtInGame":  0,
+                                                                           "subteamPlacement":  0,
+                                                                           "teamEarlySurrendered":  false,
+                                                                           "timeCCingOthers":  21,
+                                                                           "totalDamageDealt":  230571,
+                                                                           "totalDamageDealtToChampions":  18432,
+                                                                           "totalDamageTaken":  22785,
+                                                                           "totalHeal":  5424,
+                                                                           "totalMinionsKilled":  40,
+                                                                           "totalPlayerScore":  0,
+                                                                           "totalScoreRank":  0,
+                                                                           "totalTimeCrowdControlDealt":  359,
+                                                                           "totalUnitsHealed":  1,
+                                                                           "tripleKills":  0,
+                                                                           "trueDamageDealt":  73308,
+                                                                           "trueDamageDealtToChampions":  2201,
+                                                                           "trueDamageTaken":  1826,
+                                                                           "turretKills":  0,
+                                                                           "unrealKills":  0,
+                                                                           "visionScore":  22,
+                                                                           "visionWardsBoughtInGame":  2,
+                                                                           "wardsKilled":  5,
+                                                                           "wardsPlaced":  4,
+                                                                           "wasSevereTransgressor":  false,
+                                                                           "win":  false
+                                                                       },
+                                                             "teamId":  200,
+                                                             "timeline":  {
+                                                                              "creepsPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "csDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "damageTakenDiffPerMinDeltas":  {
+
+                                                                                                              },
+                                                                              "damageTakenPerMinDeltas":  {
+
+                                                                                                          },
+                                                                              "goldPerMinDeltas":  {
+
+                                                                                                   },
+                                                                              "lane":  "JUNGLE",
+                                                                              "participantId":  7,
+                                                                              "role":  "NONE",
+                                                                              "xpDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "xpPerMinDeltas":  {
+
+                                                                                                 }
+                                                                          }
+                                                         }
+                                                     ],
+                                    "platformId":  "BR1",
+                                    "queueId":  420,
+                                    "seasonId":  0,
+                                    "teams":  [
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  157,
+                                                                       "pickTurn":  1
+                                                                   },
+                                                                   {
+                                                                       "championId":  62,
+                                                                       "pickTurn":  2
+                                                                   },
+                                                                   {
+                                                                       "championId":  8,
+                                                                       "pickTurn":  3
+                                                                   },
+                                                                   {
+                                                                       "championId":  412,
+                                                                       "pickTurn":  4
+                                                                   },
+                                                                   {
+                                                                       "championId":  142,
+                                                                       "pickTurn":  5
+                                                                   }
+                                                               ],
+                                                      "baronKills":  1,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  2,
+                                                      "firstBaron":  true,
+                                                      "firstBlood":  true,
+                                                      "firstDargon":  false,
+                                                      "firstInhibitor":  true,
+                                                      "firstTower":  false,
+                                                      "hordeKills":  1,
+                                                      "inhibitorKills":  1,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  100,
+                                                      "towerKills":  7,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Win"
+                                                  },
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  555,
+                                                                       "pickTurn":  6
+                                                                   },
+                                                                   {
+                                                                       "championId":  54,
+                                                                       "pickTurn":  7
+                                                                   },
+                                                                   {
+                                                                       "championId":  -1,
+                                                                       "pickTurn":  8
+                                                                   },
+                                                                   {
+                                                                       "championId":  120,
+                                                                       "pickTurn":  9
+                                                                   },
+                                                                   {
+                                                                       "championId":  64,
+                                                                       "pickTurn":  10
+                                                                   }
+                                                               ],
+                                                      "baronKills":  0,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  1,
+                                                      "firstBaron":  false,
+                                                      "firstBlood":  false,
+                                                      "firstDargon":  true,
+                                                      "firstInhibitor":  false,
+                                                      "firstTower":  true,
+                                                      "hordeKills":  2,
+                                                      "inhibitorKills":  0,
+                                                      "riftHeraldKills":  1,
+                                                      "teamId":  200,
+                                                      "towerKills":  3,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Fail"
+                                                  }
+                                              ]
+                                },
+                                {
+                                    "endOfGameResult":  "GameComplete",
+                                    "gameCreation":  1795894966862,
+                                    "gameCreationDate":  "2026-11-28T19:42:46.862Z",
+                                    "gameDuration":  2197,
+                                    "gameId":  3308805312,
+                                    "gameMode":  "CLASSIC",
+                                    "gameModeMutators":  [
+
+                                                         ],
+                                    "gameType":  "MATCHED_GAME",
+                                    "gameVersion":  "16.23.841.8428",
+                                    "mapId":  11,
+                                    "participantIdentities":  [
+                                                                  {
+                                                                      "participantId":  2,
+                                                                      "player":  {
+                                                                                     "accountId":  0,
+                                                                                     "currentAccountId":  0,
+                                                                                     "currentPlatformId":  "BR1",
+                                                                                     "gameName":  "Teste",
+                                                                                     "matchHistoryUri":  "",
+                                                                                     "platformId":  "BR1",
+                                                                                     "profileIcon":  7332,
+                                                                                     "puuid":  "00000000-0000-0000-0000-000000000000",
+                                                                                     "summonerId":  0,
+                                                                                     "summonerName":  "Teste",
+                                                                                     "tagLine":  "BR1"
+                                                                                 }
+                                                                  }
+                                                              ],
+                                    "participants":  [
+                                                         {
+                                                             "championId":  203,
+                                                             "highestAchievedSeasonTier":  "",
+                                                             "participantId":  2,
+                                                             "spell1Id":  11,
+                                                             "spell2Id":  4,
+                                                             "stats":  {
+                                                                           "assists":  10,
+                                                                           "causedEarlySurrender":  false,
+                                                                           "causedGameEndFromIGNBSurrender":  false,
+                                                                           "champLevel":  18,
+                                                                           "combatPlayerScore":  0,
+                                                                           "damageDealtToObjectives":  68436,
+                                                                           "damageDealtToTurrets":  10269,
+                                                                           "damageSelfMitigated":  22455,
+                                                                           "deaths":  6,
+                                                                           "doubleKills":  3,
+                                                                           "earlySurrenderAccomplice":  false,
+                                                                           "firstBloodAssist":  false,
+                                                                           "firstBloodKill":  true,
+                                                                           "firstInhibitorAssist":  false,
+                                                                           "firstInhibitorKill":  false,
+                                                                           "firstTowerAssist":  false,
+                                                                           "firstTowerKill":  false,
+                                                                           "gameEndedInEarlySurrender":  false,
+                                                                           "gameEndedInIGNBSurrender":  false,
+                                                                           "gameEndedInSurrender":  false,
+                                                                           "goldEarned":  20686,
+                                                                           "goldSpent":  19300,
+                                                                           "inhibitorKills":  1,
+                                                                           "item0":  3094,
+                                                                           "item1":  3026,
+                                                                           "item2":  3006,
+                                                                           "item3":  3031,
+                                                                           "item4":  3036,
+                                                                           "item5":  6676,
+                                                                           "item6":  3364,
+                                                                           "killingSprees":  4,
+                                                                           "kills":  17,
+                                                                           "largestCriticalStrike":  1490,
+                                                                           "largestKillingSpree":  6,
+                                                                           "largestMultiKill":  2,
+                                                                           "longestTimeSpentLiving":  680,
+                                                                           "magicDamageDealt":  36682,
+                                                                           "magicDamageDealtToChampions":  7763,
+                                                                           "magicalDamageTaken":  15876,
+                                                                           "neutralMinionsKilled":  223,
+                                                                           "neutralMinionsKilledEnemyJungle":  0,
+                                                                           "neutralMinionsKilledTeamJungle":  0,
+                                                                           "objectivePlayerScore":  0,
+                                                                           "participantId":  2,
+                                                                           "pentaKills":  0,
+                                                                           "perk0":  8005,
+                                                                           "perk0Var1":  5130,
+                                                                           "perk0Var2":  5130,
+                                                                           "perk0Var3":  0,
+                                                                           "perk1":  9111,
+                                                                           "perk1Var1":  2004,
+                                                                           "perk1Var2":  540,
+                                                                           "perk1Var3":  0,
+                                                                           "perk2":  9104,
+                                                                           "perk2Var1":  9,
+                                                                           "perk2Var2":  20,
+                                                                           "perk2Var3":  0,
+                                                                           "perk3":  8014,
+                                                                           "perk3Var1":  2663,
+                                                                           "perk3Var2":  0,
+                                                                           "perk3Var3":  0,
+                                                                           "perk4":  8105,
+                                                                           "perk4Var1":  40,
+                                                                           "perk4Var2":  5,
+                                                                           "perk4Var3":  0,
+                                                                           "perk5":  8143,
+                                                                           "perk5Var1":  1438,
+                                                                           "perk5Var2":  0,
+                                                                           "perk5Var3":  0,
+                                                                           "perkPrimaryStyle":  8000,
+                                                                           "perkSubStyle":  8100,
+                                                                           "physicalDamageDealt":  277836,
+                                                                           "physicalDamageDealtToChampions":  35874,
+                                                                           "physicalDamageTaken":  19252,
+                                                                           "playerAugment1":  0,
+                                                                           "playerAugment2":  0,
+                                                                           "playerAugment3":  0,
+                                                                           "playerAugment4":  0,
+                                                                           "playerAugment5":  0,
+                                                                           "playerAugment6":  0,
+                                                                           "playerScore0":  0,
+                                                                           "playerScore1":  0,
+                                                                           "playerScore2":  0,
+                                                                           "playerScore3":  0,
+                                                                           "playerScore4":  0,
+                                                                           "playerScore5":  0,
+                                                                           "playerScore6":  0,
+                                                                           "playerScore7":  0,
+                                                                           "playerScore8":  0,
+                                                                           "playerScore9":  0,
+                                                                           "playerSubteamId":  0,
+                                                                           "quadraKills":  0,
+                                                                           "roleBoundItem":  1209,
+                                                                           "sightWardsBoughtInGame":  0,
+                                                                           "subteamPlacement":  0,
+                                                                           "teamEarlySurrendered":  false,
+                                                                           "timeCCingOthers":  24,
+                                                                           "totalDamageDealt":  424221,
+                                                                           "totalDamageDealtToChampions":  48926,
+                                                                           "totalDamageTaken":  35871,
+                                                                           "totalHeal":  22461,
+                                                                           "totalMinionsKilled":  56,
+                                                                           "totalPlayerScore":  0,
+                                                                           "totalScoreRank":  0,
+                                                                           "totalTimeCrowdControlDealt":  401,
+                                                                           "totalUnitsHealed":  17,
+                                                                           "tripleKills":  0,
+                                                                           "trueDamageDealt":  109703,
+                                                                           "trueDamageDealtToChampions":  5288,
+                                                                           "trueDamageTaken":  741,
+                                                                           "turretKills":  4,
+                                                                           "unrealKills":  0,
+                                                                           "visionScore":  35,
+                                                                           "visionWardsBoughtInGame":  0,
+                                                                           "wardsKilled":  6,
+                                                                           "wardsPlaced":  2,
+                                                                           "wasSevereTransgressor":  false,
+                                                                           "win":  true
+                                                                       },
+                                                             "teamId":  100,
+                                                             "timeline":  {
+                                                                              "creepsPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "csDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "damageTakenDiffPerMinDeltas":  {
+
+                                                                                                              },
+                                                                              "damageTakenPerMinDeltas":  {
+
+                                                                                                          },
+                                                                              "goldPerMinDeltas":  {
+
+                                                                                                   },
+                                                                              "lane":  "BOTTOM",
+                                                                              "participantId":  2,
+                                                                              "role":  "SUPPORT",
+                                                                              "xpDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "xpPerMinDeltas":  {
+
+                                                                                                 }
+                                                                          }
+                                                         }
+                                                     ],
+                                    "platformId":  "BR1",
+                                    "queueId":  420,
+                                    "seasonId":  0,
+                                    "teams":  [
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  555,
+                                                                       "pickTurn":  1
+                                                                   },
+                                                                   {
+                                                                       "championId":  126,
+                                                                       "pickTurn":  2
+                                                                   },
+                                                                   {
+                                                                       "championId":  64,
+                                                                       "pickTurn":  3
+                                                                   },
+                                                                   {
+                                                                       "championId":  24,
+                                                                       "pickTurn":  4
+                                                                   },
+                                                                   {
+                                                                       "championId":  498,
+                                                                       "pickTurn":  5
+                                                                   }
+                                                               ],
+                                                      "baronKills":  1,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  3,
+                                                      "firstBaron":  true,
+                                                      "firstBlood":  true,
+                                                      "firstDargon":  true,
+                                                      "firstInhibitor":  true,
+                                                      "firstTower":  true,
+                                                      "hordeKills":  3,
+                                                      "inhibitorKills":  3,
+                                                      "riftHeraldKills":  1,
+                                                      "teamId":  100,
+                                                      "towerKills":  10,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Win"
+                                                  },
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  75,
+                                                                       "pickTurn":  6
+                                                                   },
+                                                                   {
+                                                                       "championId":  29,
+                                                                       "pickTurn":  7
+                                                                   },
+                                                                   {
+                                                                       "championId":  126,
+                                                                       "pickTurn":  8
+                                                                   },
+                                                                   {
+                                                                       "championId":  246,
+                                                                       "pickTurn":  9
+                                                                   },
+                                                                   {
+                                                                       "championId":  55,
+                                                                       "pickTurn":  10
+                                                                   }
+                                                               ],
+                                                      "baronKills":  1,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  3,
+                                                      "firstBaron":  false,
+                                                      "firstBlood":  false,
+                                                      "firstDargon":  false,
+                                                      "firstInhibitor":  false,
+                                                      "firstTower":  false,
+                                                      "hordeKills":  0,
+                                                      "inhibitorKills":  0,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  200,
+                                                      "towerKills":  4,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Fail"
+                                                  }
+                                              ]
+                                },
+                                {
+                                    "endOfGameResult":  "GameComplete",
+                                    "gameCreation":  1795892555971,
+                                    "gameCreationDate":  "2026-11-28T19:02:35.971Z",
+                                    "gameDuration":  1928,
+                                    "gameId":  3308790281,
+                                    "gameMode":  "CLASSIC",
+                                    "gameModeMutators":  [
+
+                                                         ],
+                                    "gameType":  "MATCHED_GAME",
+                                    "gameVersion":  "16.23.841.8428",
+                                    "mapId":  11,
+                                    "participantIdentities":  [
+                                                                  {
+                                                                      "participantId":  2,
+                                                                      "player":  {
+                                                                                     "accountId":  0,
+                                                                                     "currentAccountId":  0,
+                                                                                     "currentPlatformId":  "BR1",
+                                                                                     "gameName":  "Teste",
+                                                                                     "matchHistoryUri":  "",
+                                                                                     "platformId":  "BR1",
+                                                                                     "profileIcon":  6555,
+                                                                                     "puuid":  "00000000-0000-0000-0000-000000000000",
+                                                                                     "summonerId":  0,
+                                                                                     "summonerName":  "Teste",
+                                                                                     "tagLine":  "BR1"
+                                                                                 }
+                                                                  }
+                                                              ],
+                                    "participants":  [
+                                                         {
+                                                             "championId":  72,
+                                                             "highestAchievedSeasonTier":  "",
+                                                             "participantId":  2,
+                                                             "spell1Id":  11,
+                                                             "spell2Id":  4,
+                                                             "stats":  {
+                                                                           "assists":  10,
+                                                                           "causedEarlySurrender":  false,
+                                                                           "causedGameEndFromIGNBSurrender":  false,
+                                                                           "champLevel":  15,
+                                                                           "combatPlayerScore":  0,
+                                                                           "damageDealtToObjectives":  10712,
+                                                                           "damageDealtToTurrets":  0,
+                                                                           "damageSelfMitigated":  68582,
+                                                                           "deaths":  9,
+                                                                           "doubleKills":  0,
+                                                                           "earlySurrenderAccomplice":  false,
+                                                                           "firstBloodAssist":  false,
+                                                                           "firstBloodKill":  false,
+                                                                           "firstInhibitorAssist":  false,
+                                                                           "firstInhibitorKill":  false,
+                                                                           "firstTowerAssist":  false,
+                                                                           "firstTowerKill":  false,
+                                                                           "gameEndedInEarlySurrender":  false,
+                                                                           "gameEndedInIGNBSurrender":  false,
+                                                                           "gameEndedInSurrender":  false,
+                                                                           "goldEarned":  10101,
+                                                                           "goldSpent":  10150,
+                                                                           "inhibitorKills":  0,
+                                                                           "item0":  2525,
+                                                                           "item1":  3084,
+                                                                           "item2":  3111,
+                                                                           "item3":  4401,
+                                                                           "item4":  0,
+                                                                           "item5":  0,
+                                                                           "item6":  3364,
+                                                                           "killingSprees":  0,
+                                                                           "kills":  1,
+                                                                           "largestCriticalStrike":  0,
+                                                                           "largestKillingSpree":  0,
+                                                                           "largestMultiKill":  1,
+                                                                           "longestTimeSpentLiving":  670,
+                                                                           "magicDamageDealt":  31385,
+                                                                           "magicDamageDealtToChampions":  6550,
+                                                                           "magicalDamageTaken":  33172,
+                                                                           "neutralMinionsKilled":  141,
+                                                                           "neutralMinionsKilledEnemyJungle":  0,
+                                                                           "neutralMinionsKilledTeamJungle":  0,
+                                                                           "objectivePlayerScore":  0,
+                                                                           "participantId":  2,
+                                                                           "pentaKills":  0,
+                                                                           "perk0":  8437,
+                                                                           "perk0Var1":  1571,
+                                                                           "perk0Var2":  1182,
+                                                                           "perk0Var3":  0,
+                                                                           "perk1":  8401,
+                                                                           "perk1Var1":  1531,
+                                                                           "perk1Var2":  0,
+                                                                           "perk1Var3":  0,
+                                                                           "perk2":  8429,
+                                                                           "perk2Var1":  62,
+                                                                           "perk2Var2":  11,
+                                                                           "perk2Var3":  12,
+                                                                           "perk3":  8451,
+                                                                           "perk3Var1":  263,
+                                                                           "perk3Var2":  0,
+                                                                           "perk3Var3":  0,
+                                                                           "perk4":  8304,
+                                                                           "perk4Var1":  10,
+                                                                           "perk4Var2":  3,
+                                                                           "perk4Var3":  0,
+                                                                           "perk5":  8347,
+                                                                           "perk5Var1":  0,
+                                                                           "perk5Var2":  0,
+                                                                           "perk5Var3":  0,
+                                                                           "perkPrimaryStyle":  8400,
+                                                                           "perkSubStyle":  8300,
+                                                                           "physicalDamageDealt":  88821,
+                                                                           "physicalDamageDealtToChampions":  19861,
+                                                                           "physicalDamageTaken":  26126,
+                                                                           "playerAugment1":  0,
+                                                                           "playerAugment2":  0,
+                                                                           "playerAugment3":  0,
+                                                                           "playerAugment4":  0,
+                                                                           "playerAugment5":  0,
+                                                                           "playerAugment6":  0,
+                                                                           "playerScore0":  0,
+                                                                           "playerScore1":  0,
+                                                                           "playerScore2":  0,
+                                                                           "playerScore3":  0,
+                                                                           "playerScore4":  0,
+                                                                           "playerScore5":  0,
+                                                                           "playerScore6":  0,
+                                                                           "playerScore7":  0,
+                                                                           "playerScore8":  0,
+                                                                           "playerScore9":  0,
+                                                                           "playerSubteamId":  0,
+                                                                           "quadraKills":  0,
+                                                                           "roleBoundItem":  1209,
+                                                                           "sightWardsBoughtInGame":  0,
+                                                                           "subteamPlacement":  0,
+                                                                           "teamEarlySurrendered":  false,
+                                                                           "timeCCingOthers":  61,
+                                                                           "totalDamageDealt":  215658,
+                                                                           "totalDamageDealtToChampions":  29393,
+                                                                           "totalDamageTaken":  61328,
+                                                                           "totalHeal":  13598,
+                                                                           "totalMinionsKilled":  30,
+                                                                           "totalPlayerScore":  0,
+                                                                           "totalScoreRank":  0,
+                                                                           "totalTimeCrowdControlDealt":  850,
+                                                                           "totalUnitsHealed":  1,
+                                                                           "tripleKills":  0,
+                                                                           "trueDamageDealt":  95451,
+                                                                           "trueDamageDealtToChampions":  2982,
+                                                                           "trueDamageTaken":  2028,
+                                                                           "turretKills":  0,
+                                                                           "unrealKills":  0,
+                                                                           "visionScore":  21,
+                                                                           "visionWardsBoughtInGame":  0,
+                                                                           "wardsKilled":  2,
+                                                                           "wardsPlaced":  2,
+                                                                           "wasSevereTransgressor":  false,
+                                                                           "win":  false
+                                                                       },
+                                                             "teamId":  100,
+                                                             "timeline":  {
+                                                                              "creepsPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "csDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "damageTakenDiffPerMinDeltas":  {
+
+                                                                                                              },
+                                                                              "damageTakenPerMinDeltas":  {
+
+                                                                                                          },
+                                                                              "goldPerMinDeltas":  {
+
+                                                                                                   },
+                                                                              "lane":  "JUNGLE",
+                                                                              "participantId":  2,
+                                                                              "role":  "NONE",
+                                                                              "xpDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "xpPerMinDeltas":  {
+
+                                                                                                 }
+                                                                          }
+                                                         }
+                                                     ],
+                                    "platformId":  "BR1",
+                                    "queueId":  420,
+                                    "seasonId":  0,
+                                    "teams":  [
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  64,
+                                                                       "pickTurn":  1
+                                                                   },
+                                                                   {
+                                                                       "championId":  141,
+                                                                       "pickTurn":  2
+                                                                   },
+                                                                   {
+                                                                       "championId":  7,
+                                                                       "pickTurn":  3
+                                                                   },
+                                                                   {
+                                                                       "championId":  27,
+                                                                       "pickTurn":  4
+                                                                   },
+                                                                   {
+                                                                       "championId":  58,
+                                                                       "pickTurn":  5
+                                                                   }
+                                                               ],
+                                                      "baronKills":  0,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  2,
+                                                      "firstBaron":  false,
+                                                      "firstBlood":  true,
+                                                      "firstDargon":  false,
+                                                      "firstInhibitor":  false,
+                                                      "firstTower":  true,
+                                                      "hordeKills":  0,
+                                                      "inhibitorKills":  0,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  100,
+                                                      "towerKills":  4,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Fail"
+                                                  },
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  -1,
+                                                                       "pickTurn":  6
+                                                                   },
+                                                                   {
+                                                                       "championId":  166,
+                                                                       "pickTurn":  7
+                                                                   },
+                                                                   {
+                                                                       "championId":  3,
+                                                                       "pickTurn":  8
+                                                                   },
+                                                                   {
+                                                                       "championId":  246,
+                                                                       "pickTurn":  9
+                                                                   },
+                                                                   {
+                                                                       "championId":  120,
+                                                                       "pickTurn":  10
+                                                                   }
+                                                               ],
+                                                      "baronKills":  2,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  3,
+                                                      "firstBaron":  true,
+                                                      "firstBlood":  false,
+                                                      "firstDargon":  true,
+                                                      "firstInhibitor":  true,
+                                                      "firstTower":  false,
+                                                      "hordeKills":  3,
+                                                      "inhibitorKills":  2,
+                                                      "riftHeraldKills":  1,
+                                                      "teamId":  200,
+                                                      "towerKills":  10,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Win"
+                                                  }
+                                              ]
+                                },
+                                {
+                                    "endOfGameResult":  "GameComplete",
+                                    "gameCreation":  1795887293855,
+                                    "gameCreationDate":  "2026-11-28T17:34:53.855Z",
+                                    "gameDuration":  1954,
+                                    "gameId":  3308759238,
+                                    "gameMode":  "CLASSIC",
+                                    "gameModeMutators":  [
+
+                                                         ],
+                                    "gameType":  "MATCHED_GAME",
+                                    "gameVersion":  "16.23.841.8428",
+                                    "mapId":  11,
+                                    "participantIdentities":  [
+                                                                  {
+                                                                      "participantId":  7,
+                                                                      "player":  {
+                                                                                     "accountId":  0,
+                                                                                     "currentAccountId":  0,
+                                                                                     "currentPlatformId":  "BR1",
+                                                                                     "gameName":  "Teste",
+                                                                                     "matchHistoryUri":  "",
+                                                                                     "platformId":  "BR1",
+                                                                                     "profileIcon":  6555,
+                                                                                     "puuid":  "00000000-0000-0000-0000-000000000000",
+                                                                                     "summonerId":  0,
+                                                                                     "summonerName":  "Teste",
+                                                                                     "tagLine":  "BR1"
+                                                                                 }
+                                                                  }
+                                                              ],
+                                    "participants":  [
+                                                         {
+                                                             "championId":  104,
+                                                             "highestAchievedSeasonTier":  "",
+                                                             "participantId":  7,
+                                                             "spell1Id":  11,
+                                                             "spell2Id":  4,
+                                                             "stats":  {
+                                                                           "assists":  13,
+                                                                           "causedEarlySurrender":  false,
+                                                                           "causedGameEndFromIGNBSurrender":  false,
+                                                                           "champLevel":  18,
+                                                                           "combatPlayerScore":  0,
+                                                                           "damageDealtToObjectives":  47464,
+                                                                           "damageDealtToTurrets":  6201,
+                                                                           "damageSelfMitigated":  30196,
+                                                                           "deaths":  8,
+                                                                           "doubleKills":  4,
+                                                                           "earlySurrenderAccomplice":  false,
+                                                                           "firstBloodAssist":  false,
+                                                                           "firstBloodKill":  false,
+                                                                           "firstInhibitorAssist":  false,
+                                                                           "firstInhibitorKill":  false,
+                                                                           "firstTowerAssist":  false,
+                                                                           "firstTowerKill":  false,
+                                                                           "gameEndedInEarlySurrender":  false,
+                                                                           "gameEndedInIGNBSurrender":  false,
+                                                                           "gameEndedInSurrender":  false,
+                                                                           "goldEarned":  19102,
+                                                                           "goldSpent":  20775,
+                                                                           "inhibitorKills":  0,
+                                                                           "item0":  3036,
+                                                                           "item1":  1038,
+                                                                           "item2":  3031,
+                                                                           "item3":  6673,
+                                                                           "item4":  6676,
+                                                                           "item5":  3047,
+                                                                           "item6":  3364,
+                                                                           "killingSprees":  4,
+                                                                           "kills":  17,
+                                                                           "largestCriticalStrike":  743,
+                                                                           "largestKillingSpree":  5,
+                                                                           "largestMultiKill":  3,
+                                                                           "longestTimeSpentLiving":  372,
+                                                                           "magicDamageDealt":  4180,
+                                                                           "magicDamageDealtToChampions":  1271,
+                                                                           "magicalDamageTaken":  12500,
+                                                                           "neutralMinionsKilled":  206,
+                                                                           "neutralMinionsKilledEnemyJungle":  0,
+                                                                           "neutralMinionsKilledTeamJungle":  0,
+                                                                           "objectivePlayerScore":  0,
+                                                                           "participantId":  7,
+                                                                           "pentaKills":  0,
+                                                                           "perk0":  8128,
+                                                                           "perk0Var1":  3335,
+                                                                           "perk0Var2":  29,
+                                                                           "perk0Var3":  0,
+                                                                           "perk1":  8143,
+                                                                           "perk1Var1":  1153,
+                                                                           "perk1Var2":  0,
+                                                                           "perk1Var3":  0,
+                                                                           "perk2":  8140,
+                                                                           "perk2Var1":  18,
+                                                                           "perk2Var2":  0,
+                                                                           "perk2Var3":  0,
+                                                                           "perk3":  8135,
+                                                                           "perk3Var1":  450,
+                                                                           "perk3Var2":  5,
+                                                                           "perk3Var3":  0,
+                                                                           "perk4":  8014,
+                                                                           "perk4Var1":  2145,
+                                                                           "perk4Var2":  0,
+                                                                           "perk4Var3":  0,
+                                                                           "perk5":  9104,
+                                                                           "perk5Var1":  8,
+                                                                           "perk5Var2":  20,
+                                                                           "perk5Var3":  0,
+                                                                           "perkPrimaryStyle":  8100,
+                                                                           "perkSubStyle":  8000,
+                                                                           "physicalDamageDealt":  268446,
+                                                                           "physicalDamageDealtToChampions":  37107,
+                                                                           "physicalDamageTaken":  18936,
+                                                                           "playerAugment1":  0,
+                                                                           "playerAugment2":  0,
+                                                                           "playerAugment3":  0,
+                                                                           "playerAugment4":  0,
+                                                                           "playerAugment5":  0,
+                                                                           "playerAugment6":  0,
+                                                                           "playerScore0":  0,
+                                                                           "playerScore1":  0,
+                                                                           "playerScore2":  0,
+                                                                           "playerScore3":  0,
+                                                                           "playerScore4":  0,
+                                                                           "playerScore5":  0,
+                                                                           "playerScore6":  0,
+                                                                           "playerScore7":  0,
+                                                                           "playerScore8":  0,
+                                                                           "playerScore9":  0,
+                                                                           "playerSubteamId":  0,
+                                                                           "quadraKills":  0,
+                                                                           "roleBoundItem":  1209,
+                                                                           "sightWardsBoughtInGame":  0,
+                                                                           "subteamPlacement":  0,
+                                                                           "teamEarlySurrendered":  false,
+                                                                           "timeCCingOthers":  31,
+                                                                           "totalDamageDealt":  375109,
+                                                                           "totalDamageDealtToChampions":  43720,
+                                                                           "totalDamageTaken":  32528,
+                                                                           "totalHeal":  8899,
+                                                                           "totalMinionsKilled":  65,
+                                                                           "totalPlayerScore":  0,
+                                                                           "totalScoreRank":  0,
+                                                                           "totalTimeCrowdControlDealt":  777,
+                                                                           "totalUnitsHealed":  1,
+                                                                           "tripleKills":  2,
+                                                                           "trueDamageDealt":  102485,
+                                                                           "trueDamageDealtToChampions":  5341,
+                                                                           "trueDamageTaken":  1092,
+                                                                           "turretKills":  0,
+                                                                           "unrealKills":  0,
+                                                                           "visionScore":  51,
+                                                                           "visionWardsBoughtInGame":  6,
+                                                                           "wardsKilled":  9,
+                                                                           "wardsPlaced":  8,
+                                                                           "wasSevereTransgressor":  false,
+                                                                           "win":  true
+                                                                       },
+                                                             "teamId":  200,
+                                                             "timeline":  {
+                                                                              "creepsPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "csDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "damageTakenDiffPerMinDeltas":  {
+
+                                                                                                              },
+                                                                              "damageTakenPerMinDeltas":  {
+
+                                                                                                          },
+                                                                              "goldPerMinDeltas":  {
+
+                                                                                                   },
+                                                                              "lane":  "JUNGLE",
+                                                                              "participantId":  7,
+                                                                              "role":  "NONE",
+                                                                              "xpDiffPerMinDeltas":  {
+
+                                                                                                     },
+                                                                              "xpPerMinDeltas":  {
+
+                                                                                                 }
+                                                                          }
+                                                         }
+                                                     ],
+                                    "platformId":  "BR1",
+                                    "queueId":  420,
+                                    "seasonId":  0,
+                                    "teams":  [
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  24,
+                                                                       "pickTurn":  1
+                                                                   },
+                                                                   {
+                                                                       "championId":  236,
+                                                                       "pickTurn":  2
+                                                                   },
+                                                                   {
+                                                                       "championId":  157,
+                                                                       "pickTurn":  3
+                                                                   },
+                                                                   {
+                                                                       "championId":  84,
+                                                                       "pickTurn":  4
+                                                                   },
+                                                                   {
+                                                                       "championId":  55,
+                                                                       "pickTurn":  5
+                                                                   }
+                                                               ],
+                                                      "baronKills":  0,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  1,
+                                                      "firstBaron":  false,
+                                                      "firstBlood":  true,
+                                                      "firstDargon":  false,
+                                                      "firstInhibitor":  true,
+                                                      "firstTower":  true,
+                                                      "hordeKills":  3,
+                                                      "inhibitorKills":  1,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  100,
+                                                      "towerKills":  7,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Fail"
+                                                  },
+                                                  {
+                                                      "bans":  [
+                                                                   {
+                                                                       "championId":  805,
+                                                                       "pickTurn":  6
+                                                                   },
+                                                                   {
+                                                                       "championId":  7,
+                                                                       "pickTurn":  7
+                                                                   },
+                                                                   {
+                                                                       "championId":  -1,
+                                                                       "pickTurn":  8
+                                                                   },
+                                                                   {
+                                                                       "championId":  54,
+                                                                       "pickTurn":  9
+                                                                   },
+                                                                   {
+                                                                       "championId":  64,
+                                                                       "pickTurn":  10
+                                                                   }
+                                                               ],
+                                                      "baronKills":  2,
+                                                      "dominionVictoryScore":  0,
+                                                      "dragonKills":  4,
+                                                      "firstBaron":  true,
+                                                      "firstBlood":  false,
+                                                      "firstDargon":  true,
+                                                      "firstInhibitor":  false,
+                                                      "firstTower":  false,
+                                                      "hordeKills":  0,
+                                                      "inhibitorKills":  1,
+                                                      "riftHeraldKills":  0,
+                                                      "teamId":  200,
+                                                      "towerKills":  8,
+                                                      "vilemawKills":  0,
+                                                      "win":  "Win"
+                                                  }
+                                              ]
+                                }
+                            ]
+              },
+    "platformId":  "BR1"
+}

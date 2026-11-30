@@ -1,4 +1,4 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
 mod commands;
 
@@ -9,12 +9,19 @@ fn main() {
     let state = match AppState::new() {
         Ok(state) => state,
         Err(error) => {
-            eprintln!("RiftVault não iniciou: {error}");
+            eprintln!("Fable & Fang não iniciou: {error}");
             std::process::exit(1);
         }
     };
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             commands::vault_status,
@@ -31,6 +38,7 @@ fn main() {
             commands::set_account_password,
             commands::change_master_password_ui,
             commands::remove_master_password,
+            commands::forget_remembered_password,
             commands::copy_password,
             commands::sync_account,
             commands::login_account,
@@ -68,5 +76,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("falha ao iniciar RiftVault");
+        .expect("falha ao iniciar Fable & Fang");
 }

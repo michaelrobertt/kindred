@@ -1,0 +1,78 @@
+{
+    "apexLadderUpdateTime":  1796104800000,
+    "apexLeaderboardPosition":  0,
+    "bannerId":  "",
+    "categoryProgress":  [
+                             {
+                                 "category":  "COLLECTION",
+                                 "current":  2555,
+                                 "level":  "DIAMOND",
+                                 "max":  4200,
+                                 "positionPercentile":  {
+
+                                                        }
+                             },
+                             {
+                                 "category":  "TEAMWORK",
+                                 "current":  3915,
+                                 "level":  "DIAMOND",
+                                 "max":  7735,
+                                 "positionPercentile":  {
+
+                                                        }
+                             },
+                             {
+                                 "category":  "EXPERTISE",
+                                 "current":  5235,
+                                 "level":  "DIAMOND",
+                                 "max":  6715,
+                                 "positionPercentile":  {
+
+                                                        }
+                             },
+                             {
+                                 "category":  "VETERANCY",
+                                 "current":  4180,
+                                 "level":  "DIAMOND",
+                                 "max":  6300,
+                                 "positionPercentile":  {
+
+                                                        }
+                             },
+                             {
+                                 "category":  "IMAGINATION",
+                                 "current":  2305,
+                                 "level":  "DIAMOND",
+                                 "max":  4730,
+                                 "positionPercentile":  {
+
+                                                        }
+                             }
+                         ],
+    "crestId":  "",
+    "isApex":  false,
+    "overallChallengeLevel":  "DIAMOND",
+    "pointsUntilNextRank":  29680,
+    "positionPercentile":  {
+
+                           },
+    "prestigeCrestBorderLevel":  0,
+    "selectedChallengesString":  "",
+    "title":  {
+                  "backgroundImagePath":  null,
+                  "challengeTitleData":  null,
+                  "contentId":  "",
+                  "iconPath":  null,
+                  "isPermanentTitle":  null,
+                  "itemId":  -1,
+                  "name":  "",
+                  "purchaseDate":  "",
+                  "titleAcquisitionName":  null,
+                  "titleAcquisitionType":  "",
+                  "titleRequirementDescription":  null
+              },
+    "topChallenges":  [
+
+                      ],
+    "totalChallengeScore":  18190
+}

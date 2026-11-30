@@ -1,0 +1,55 @@
+{
+    "captured_at_utc":  "2026-11-30T16:57:07.6849118Z",
+    "source":  "LCU local via lockfile; respostas reais redigidas",
+    "note":  "Nomes, PUUIDs, summonerId e accountId substituídos. Nenhuma credencial incluída.",
+    "endpoints":  {
+                      "summoner":  {
+                                       "path":  "/lol-summoner/v1/current-summoner",
+                                       "status":  200,
+                                       "bytes":  740
+                                   },
+                      "gameflow":  {
+                                       "path":  "/lol-gameflow/v1/gameflow-phase",
+                                       "status":  200,
+                                       "bytes":  6
+                                   },
+                      "ranked":  {
+                                     "path":  "/lol-ranked/v1/current-ranked-stats",
+                                     "status":  200,
+                                     "bytes":  24009
+                                 },
+                      "lobby":  {
+                                    "path":  "/lol-lobby/v2/lobby",
+                                    "status":  "404"
+                                },
+                      "champ-select":  {
+                                           "path":  "/lol-champ-select/v1/session",
+                                           "status":  "404"
+                                       },
+                      "owned-champions":  {
+                                              "path":  "/lol-champions/v1/owned-champions-minimal",
+                                              "status":  200,
+                                              "bytes":  444065
+                                          },
+                      "all-champions":  {
+                                            "path":  "/lol-champions/v1/champions",
+                                            "status":  "404"
+                                        },
+                      "match-history":  {
+                                            "path":  "/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0\u0026endIndex=5",
+                                            "status":  200,
+                                            "bytes":  140190
+                                        },
+                      "regalia":  {
+                                      "path":  "/lol-regalia/v2/current-summoner/regalia",
+                                      "status":  200,
+                                      "bytes":  557
+                                  },
+                      "challenges":  {
+                                         "path":  "/lol-challenges/v1/summary-player-data/local-player",
+                                         "status":  200,
+                                         "bytes":  3026
+                                     }
+                  },
+    "game_version":  "16.23.8418428+branch.releases-16-23.code.public.content.release.anticheat.vanguard"
+}

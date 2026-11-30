@@ -16,6 +16,10 @@ use crate::vault::crypto;
 use crate::vault::format::{KdfHeader, KeyWrap, VaultEnvelope, DEVICE_KEY_ALGORITHM};
 use crate::vault::VaultKey;
 
+/// Limite defensivo para o envelope. O maior cofre real tem alguns KiB;
+/// qualquer arquivo muito maior é lixo ou tentativa de exaustão de memória.
+pub const MAX_ENVELOPE_BYTES: u64 = 1024 * 1024;
+
 pub struct Vault;
 
 impl Vault {
@@ -95,6 +99,75 @@ impl Vault {
             key,
             payload,
         })
+    }
+
+    /// Abre sem saber de antemão se o cofre usa senha mestra ou DPAPI.
+    /// A senha só é exigida quando o envelope não tem 'key_wrap'.
+    pub fn open_auto(path: &Path, password: Option<&str>) -> Result<UnlockedVault> {
+        let envelope = read_envelope(path)?;
+        if envelope.key_wrap.is_some() {
+            Self::open_device(path)
+        } else {
+            let password = password.ok_or(Error::InvalidVault("a vault exige senha mestra"))?;
+            Self::open(path, password)
+        }
+    }
+
+    /// Caminhos candidatos, do principal para os backups mais antigos.
+    pub fn candidates(path: &Path) -> [PathBuf; 4] {
+        [
+            path.to_path_buf(),
+            crate::paths::backup_path(path),
+            crate::paths::older_backup_path(path, 1),
+            crate::paths::older_backup_path(path, 2),
+        ]
+    }
+
+    /// Informa se algum envelope legível exige senha. Serve para o CLI não
+    /// pedir senha a um cofre de dispositivo (e não travar em stdin).
+    pub fn any_requires_password(path: &Path) -> Result<bool> {
+        let mut found = false;
+        for candidate in Self::candidates(path) {
+            if !candidate.exists() {
+                continue;
+            }
+            if let Ok(envelope) = read_envelope(&candidate) {
+                found = true;
+                if envelope.key_wrap.is_none() {
+                    return Ok(true);
+                }
+            }
+        }
+        if found {
+            Ok(false)
+        } else {
+            Err(Error::InvalidVault("nenhum envelope válido encontrado"))
+        }
+    }
+
+    /// Recupera o cofre mais novo que ainda abre, restaurando o principal de
+    /// forma atômica. Devolve também o caminho de onde o conteúdo veio.
+    pub fn recover(path: &Path, password: Option<&str>) -> Result<(UnlockedVault, PathBuf)> {
+        let mut last_error = None;
+        for candidate in Self::candidates(path) {
+            if !candidate.exists() {
+                continue;
+            }
+            match Self::open_auto(&candidate, password) {
+                Ok(vault) => {
+                    if candidate != path {
+                        let bytes = std::fs::read(&candidate)?;
+                        write_atomic(path, &bytes)?;
+                        crate::platform::restrict_file(path)?;
+                        let reopened = Self::open_auto(path, password)?;
+                        return Ok((reopened, candidate));
+                    }
+                    return Ok((vault, candidate));
+                }
+                Err(error) => last_error = Some(error),
+            }
+        }
+        Err(last_error.unwrap_or(Error::InvalidVault("nenhum backup válido encontrado")))
     }
 }
 
@@ -238,7 +311,14 @@ fn backup_before_save(path: &Path) -> Result<()> {
 }
 
 pub fn read_envelope(path: &Path) -> Result<VaultEnvelope> {
+    let size = fs::metadata(path)?.len();
+    if size > MAX_ENVELOPE_BYTES {
+        return Err(Error::InvalidVault("envelope maior que o limite"));
+    }
     let bytes = fs::read(path)?;
+    if bytes.len() as u64 > MAX_ENVELOPE_BYTES {
+        return Err(Error::InvalidVault("envelope maior que o limite"));
+    }
     let envelope: VaultEnvelope = serde_json::from_slice(&bytes)?;
     envelope.validate()?;
     Ok(envelope)
@@ -338,5 +418,56 @@ mod tests {
         let mut v = Vault::create(&path, "senha forte", VaultPayload::empty()).unwrap();
         v.save().unwrap();
         assert!(backup_path(&path).exists());
+    }
+
+    #[test]
+    fn open_auto_asks_password_only_when_needed() {
+        let (_dir, path) = temp_vault();
+        let _v = Vault::create(&path, "senha forte", VaultPayload::empty()).unwrap();
+        assert!(Vault::any_requires_password(&path).unwrap());
+        assert!(matches!(
+            Vault::open_auto(&path, None),
+            Err(Error::InvalidVault(_))
+        ));
+        assert!(Vault::open_auto(&path, Some("senha forte")).is_ok());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn open_auto_opens_device_vault_without_password() {
+        let (_dir, path) = temp_vault();
+        let _v = Vault::create_device(&path, VaultPayload::empty()).unwrap();
+        assert!(!Vault::any_requires_password(&path).unwrap());
+        assert!(Vault::open_auto(&path, None).is_ok());
+    }
+
+    #[test]
+    fn oversized_envelope_is_rejected_before_parsing() {
+        let (_dir, path) = temp_vault();
+        std::fs::write(&path, vec![b'{'; (MAX_ENVELOPE_BYTES + 1) as usize]).unwrap();
+        assert!(matches!(
+            read_envelope(&path),
+            Err(Error::InvalidVault("envelope maior que o limite"))
+        ));
+    }
+
+    #[test]
+    fn recover_restores_corrupted_primary_from_backup() {
+        let (_dir, path) = temp_vault();
+        let mut v = Vault::create(&path, "senha forte", VaultPayload::empty()).unwrap();
+        v.payload_mut().accounts.push(Account::new(
+            "teste@example.invalid".to_owned(),
+            SecretString::from("segredo"),
+            "Teste".to_owned(),
+        ));
+        v.save().unwrap();
+        // A segunda gravação copia o estado com a conta para o backup.
+        v.save().unwrap();
+        drop(v);
+        std::fs::write(&path, b"{").unwrap();
+        let (recovered, source) = Vault::recover(&path, Some("senha forte")).unwrap();
+        assert_eq!(source, backup_path(&path));
+        assert_eq!(recovered.payload().accounts.len(), 1);
+        assert!(Vault::open(&path, "senha forte").is_ok());
     }
 }

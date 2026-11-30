@@ -13,6 +13,7 @@ use riftvault::lcu;
 use riftvault::login::{self, LoginBackend, LoginOptions};
 use riftvault::model::{Account, Provenanced, Rank, Settings};
 use riftvault::paths;
+use riftvault::platform::remember;
 use riftvault::service;
 use riftvault::vault::session::VaultSession;
 use riftvault::vault::storage::read_envelope;
@@ -44,12 +45,28 @@ impl AppState {
         let path = paths::default_vault_path().map_err(error_text)?;
         // Cofres sem senha mestra abrem direto: a chave é protegida pelo DPAPI
         // do usuário Windows atual. Falha de DPAPI mantém a tela de abertura.
-        let session = if read_envelope(&path)
+        let envelope = read_envelope(&path).ok();
+        let device_vault = envelope
+            .as_ref()
             .map(|envelope| envelope.key_wrap.is_some())
-            .unwrap_or(false)
-        {
+            .unwrap_or(false);
+        let session = if device_vault {
             let mut candidate = VaultSession::new(path.clone());
             candidate.unlock_device().ok().map(|_| candidate)
+        } else if envelope.is_some() {
+            // "Lembrar neste dispositivo" guarda a senha mestra selada pelo
+            // DPAPI do usuário atual. Se o blob não abrir, seguimos para a
+            // tela de desbloqueio sem apagar o arquivo.
+            match remember::load() {
+                Ok(Some(password)) => {
+                    let mut candidate = VaultSession::new(path.clone());
+                    candidate
+                        .unlock(password.expose())
+                        .ok()
+                        .map(|_| candidate)
+                }
+                _ => None,
+            }
         } else {
             None
         };
@@ -73,6 +90,7 @@ pub struct VaultStatus {
     pub settings: Settings,
     pub version: String,
     pub has_master_password: bool,
+    pub remember_device: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -228,7 +246,45 @@ fn status_for(path: &Path, inner: &mut Inner) -> VaultStatus {
         settings,
         version: env!("CARGO_PKG_VERSION").to_owned(),
         has_master_password,
+        remember_device: has_master_password && remember::exists(),
     }
+}
+
+/// Mantém o arquivo "lembrar" e a preferência coerentes com o cofre.
+/// Falha de DPAPI não derruba o desbloqueio: o status reporta o estado real.
+fn sync_remember(session: &mut VaultSession, password: Option<&str>, requested: Option<bool>) {
+    if !session.has_master_password().unwrap_or(false) {
+        let _ = remember::clear();
+        if let Ok(payload) = session.payload() {
+            let mut settings = payload.settings.clone();
+            settings.remember_device = false;
+            let _ = service::update_settings(session, settings);
+        }
+        return;
+    }
+    let mut settings = match session.payload() {
+        Ok(payload) => payload.settings.clone(),
+        Err(_) => return,
+    };
+    match requested {
+        Some(true) => match password {
+            Some(password) if remember::save(password).is_ok() => {
+                settings.remember_device = true;
+            }
+            _ => {
+                let _ = remember::clear();
+                settings.remember_device = false;
+            }
+        },
+        Some(false) => {
+            let _ = remember::clear();
+            settings.remember_device = false;
+        }
+        None => {
+            settings.remember_device = remember::exists();
+        }
+    }
+    let _ = service::update_settings(session, settings);
 }
 
 fn summary_from(account: &Account) -> AccountSummary {
@@ -280,22 +336,29 @@ pub async fn vault_status(state: State<'_, AppState>) -> Result<VaultStatus, Str
 pub async fn create_vault(
     state: State<'_, AppState>,
     master: Option<String>,
+    remember: Option<bool>,
 ) -> Result<VaultStatus, String> {
     let path = state.path.clone();
     let inner = state.inner.clone();
     run_blocking(inner, move |inner| {
         let mut session = VaultSession::new(path.clone());
-        match master
+        let password = master
             .as_deref()
             .map(str::trim)
             .filter(|value| !value.is_empty())
-        {
+            .map(str::to_owned);
+        match password.as_deref() {
             Some(master) => {
                 let master = Zeroizing::new(master.to_owned());
                 session.create(master.as_str()).map_err(error_text)?;
             }
             None => session.create_device().map_err(error_text)?,
         }
+        sync_remember(
+            &mut session,
+            password.as_deref(),
+            Some(remember.unwrap_or(false)),
+        );
         inner.session = Some(session);
         Ok(status_for(&path, inner))
     })
@@ -306,18 +369,24 @@ pub async fn create_vault(
 pub async fn unlock_vault(
     state: State<'_, AppState>,
     master: Option<String>,
+    remember: Option<bool>,
 ) -> Result<VaultStatus, String> {
     let path = state.path.clone();
     let inner = state.inner.clone();
     run_blocking(inner, move |inner| {
         let mut session = VaultSession::new(path.clone());
-        match master.as_deref().filter(|value| !value.is_empty()) {
+        let password = master
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned);
+        match password.as_deref() {
             Some(master) => {
                 let master = Zeroizing::new(master.to_owned());
                 session.unlock(master.as_str()).map_err(error_text)?;
             }
             None => session.unlock_device().map_err(error_text)?,
         }
+        sync_remember(&mut session, password.as_deref(), remember);
         inner.session = Some(session);
         Ok(status_for(&path, inner))
     })
@@ -496,7 +565,9 @@ pub async fn change_master_password_ui(
             let mut check = VaultSession::new(path);
             check.unlock(current.as_str()).map_err(error_text)?;
         }
+        let was_remembered = remember::exists();
         session.change_password(new.as_str()).map_err(error_text)?;
+        sync_remember(session, Some(new.as_str()), Some(was_remembered));
         Ok(())
     })
     .await
@@ -518,7 +589,23 @@ pub async fn remove_master_password(
         let mut check = VaultSession::new(path);
         check.unlock(current.as_str()).map_err(error_text)?;
         session.disable_password().map_err(error_text)?;
+        sync_remember(session, None, Some(false));
         Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn forget_remembered_password(state: State<'_, AppState>) -> Result<bool, String> {
+    let inner = state.inner.clone();
+    run_blocking(inner, move |inner| {
+        remember::clear().map_err(error_text)?;
+        if let Some(session) = inner.session.as_mut() {
+            let mut settings = session.payload().map_err(error_text)?.settings.clone();
+            settings.remember_device = false;
+            service::update_settings(session, settings).map_err(error_text)?;
+        }
+        Ok(false)
     })
     .await
 }

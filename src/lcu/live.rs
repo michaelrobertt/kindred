@@ -1,4 +1,6 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
 use reqwest::Method;
@@ -40,6 +42,9 @@ pub struct LiveOverview {
     pub flex: Option<Rank>,
     pub lobby: Option<LobbySummary>,
     pub champ_select: Option<ChampSelectSummary>,
+    /// Endpoints opcionais que falharam ou estouraram o prazo nesta leitura.
+    /// Permite à UI dizer "dados parciais" em vez de "desconectado".
+    pub degraded: Vec<String>,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -74,31 +79,89 @@ pub fn open_client() -> Result<LcuClient> {
     LcuClient::new(&lock)
 }
 
+/// O painel precisa responder mesmo quando um endpoint secundário da LCU
+/// está lento. O summoner é a única leitura "crítica"; as demais são
+/// opcionais, correm em paralelo e têm prazo curto.
+const OVERVIEW_BUDGET: Duration = Duration::from_millis(2500);
+
 pub fn overview() -> Result<LiveOverview> {
+    overview_with_budget(OVERVIEW_BUDGET)
+}
+
+pub fn overview_with_budget(budget: Duration) -> Result<LiveOverview> {
     let client = open_client()?;
-    let summoner_value: Value = client.get("/lol-summoner/v1/current-summoner")?;
-    let summoner = parse_summoner(&summoner_value);
-    let phase = client
-        .get::<Value>("/lol-gameflow/v1/gameflow-phase")
-        .ok()
-        .and_then(|value| value.as_str().map(str::to_owned))
+    overview_from_client(&client, budget)
+}
+
+pub fn overview_from_client(client: &LcuClient, budget: Duration) -> Result<LiveOverview> {
+    let started = Instant::now();
+    let mut degraded = Vec::new();
+
+    let remaining = budget.saturating_sub(started.elapsed());
+    let critical_timeout = remaining.min(Duration::from_millis(1800)).max(Duration::from_millis(250));
+    let summoner = match client
+        .get_optional_with_timeout::<Value>("/lol-summoner/v1/current-summoner", critical_timeout)
+    {
+        Ok(Some(value)) => parse_summoner(&value),
+        // 404 = cliente aberto, ainda sem invocador logado. É um estado
+        // legítimo, não uma falha de conexão.
+        Ok(None) => None,
+        Err(error) => {
+            if matches!(error, Error::LcuTimeout) {
+                degraded.push("summoner".to_owned());
+            }
+            None
+        }
+    };
+
+    let remaining = budget.saturating_sub(started.elapsed()).max(Duration::from_millis(250));
+    let optional: [(&'static str, &'static str); 4] = [
+        ("phase", "/lol-gameflow/v1/gameflow-phase"),
+        ("ranked", "/lol-ranked/v1/current-ranked-stats"),
+        ("lobby", "/lol-lobby/v2/lobby"),
+        ("champ_select", "/lol-champ-select/v1/session"),
+    ];
+    let (values, mut failures) = std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(optional.len());
+        for (name, path) in optional {
+            let client = &client;
+            let timeout = remaining.min(Duration::from_secs(2));
+            handles.push((
+                name,
+                scope.spawn(move || client.get_optional_with_timeout::<Value>(path, timeout)),
+            ));
+        }
+        let mut values = HashMap::new();
+        let mut failures = Vec::new();
+        for (name, handle) in handles {
+            match handle.join() {
+                Ok(Ok(Some(value))) => {
+                    values.insert(name, value);
+                }
+                // 404 é ausência normal (sem lobby, sem champ select).
+                Ok(Ok(None)) => {}
+                _ => failures.push(name.to_owned()),
+            }
+        }
+        (values, failures)
+    });
+    degraded.append(&mut failures);
+
+    let phase = values
+        .get("phase")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
         .unwrap_or_else(|| "Desconhecido".to_owned());
-    let (solo, flex) = client
-        .get::<Value>("/lol-ranked/v1/current-ranked-stats")
-        .ok()
-        .map(|value| parse_ranks(&value))
+    let (solo, flex) = values
+        .get("ranked")
+        .map(parse_ranks)
         .unwrap_or((None, None));
-    let lobby = client
-        .get::<Value>("/lol-lobby/v2/lobby")
-        .ok()
-        .and_then(|value| parse_lobby(&value));
-    let champ_select = client
-        .get::<Value>("/lol-champ-select/v1/session")
-        .ok()
-        .map(|value| {
-            let names = champion_names(&client);
-            parse_champ_select(&value, &names)
-        });
+    let lobby = values.get("lobby").and_then(parse_lobby);
+    let champ_select = values.get("champ_select").map(|value| {
+        let names = champion_names_cached(&client);
+        parse_champ_select(value, &names)
+    });
+
     Ok(LiveOverview {
         connected: true,
         phase,
@@ -107,6 +170,7 @@ pub fn overview() -> Result<LiveOverview> {
         flex,
         lobby,
         champ_select,
+        degraded,
         updated_at: Utc::now(),
     })
 }
@@ -179,13 +243,21 @@ pub fn champions() -> Result<Vec<ChampionSummary>> {
 pub fn matches(limit: usize) -> Result<Vec<MatchSummary>> {
     let client = open_client()?;
     let limit = limit.clamp(1, 20);
-    let summoner: Value = client.get("/lol-summoner/v1/current-summoner")?;
+    let Some(summoner) =
+        client.get_optional_with_timeout::<Value>("/lol-summoner/v1/current-summoner", Duration::from_secs(2))?
+    else {
+        return Ok(Vec::new());
+    };
     let summoner_id = summoner.get("summonerId").and_then(value_i64);
-    let names = champion_names(&client);
+    let names = champion_names_cached(&client);
     let path = format!(
         "/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex={limit}"
     );
-    let history: Value = client.get(&path)?;
+    let Some(history) =
+        client.get_optional_with_timeout::<Value>(&path, Duration::from_secs(4))?
+    else {
+        return Ok(Vec::new());
+    };
     let games = history
         .pointer("/games/games")
         .and_then(Value::as_array)
@@ -900,8 +972,15 @@ fn parse_match(
 }
 
 fn champion_names(client: &LcuClient) -> HashMap<i64, String> {
+    champion_names_with_timeout(client, Duration::from_secs(2))
+}
+
+fn champion_names_with_timeout(client: &LcuClient, timeout: Duration) -> HashMap<i64, String> {
     let mut map = HashMap::new();
-    if let Ok(owned) = client.get::<Value>("/lol-champions/v1/owned-champions-minimal") {
+    if let Ok(owned) = client.get_with_timeout::<Value>(
+        "/lol-champions/v1/owned-champions-minimal",
+        timeout,
+    ) {
         if let Some(owned) = owned.as_array() {
             for champion in owned {
                 if let (Some(id), Some(name)) = (
@@ -914,6 +993,27 @@ fn champion_names(client: &LcuClient) -> HashMap<i64, String> {
         }
     }
     map
+}
+
+/// O catálogo de campeões muda raramente; repetir a leitura a cada refresh
+/// adiciona latência sem ganho. Cache curto, em memória, sem dado sensível.
+fn champion_names_cached(client: &LcuClient) -> HashMap<i64, String> {
+    static CACHE: OnceLock<Mutex<Option<(Instant, HashMap<i64, String>)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(None));
+    {
+        let guard = cache.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some((loaded_at, names)) = guard.as_ref() {
+            if loaded_at.elapsed() < Duration::from_secs(600) {
+                return names.clone();
+            }
+        }
+    }
+    let names = champion_names(client);
+    if !names.is_empty() {
+        let mut guard = cache.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        *guard = Some((Instant::now(), names.clone()));
+    }
+    names
 }
 
 fn champion_name(names: &HashMap<i64, String>, id: i64) -> String {
@@ -946,5 +1046,168 @@ fn queue_label(queue_id: u32) -> String {
         1700 => "Arena".to_owned(),
         0 => "Custom".to_owned(),
         other => format!("Fila {other}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use httpmock::prelude::*;
+    use serde_json::json;
+
+    fn mock_summoner(server: &MockServer, status: u16) {
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-summoner/v1/current-summoner");
+            then.status(status).json_body(json!({
+                "gameName": "Teste",
+                "tagLine": "BR1",
+                "displayName": "Teste",
+                "summonerLevel": 10,
+                "profileIconId": 1
+            }));
+        });
+    }
+
+    #[test]
+    fn overview_returns_partial_instead_of_waiting_for_slow_endpoint() {
+        let server = MockServer::start();
+        mock_summoner(&server, 200);
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-gameflow/v1/gameflow-phase");
+            then.status(200).json_body(json!("Lobby"));
+        });
+        let _ = server.mock(|when, then| {
+            when.method(GET)
+                .path("/lol-ranked/v1/current-ranked-stats");
+            then.status(200)
+                .delay(Duration::from_millis(1500))
+                .json_body(json!({"queueMap": {}}));
+        });
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-lobby/v2/lobby");
+            then.status(404);
+        });
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-champ-select/v1/session");
+            then.status(404);
+        });
+
+        let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
+        let started = Instant::now();
+        let overview =
+            overview_from_client(&client, Duration::from_millis(400)).unwrap();
+        assert!(
+            started.elapsed() < Duration::from_millis(1200),
+            "overview excedeu o orçamento: {:?}",
+            started.elapsed()
+        );
+        assert!(overview.connected);
+        assert!(overview.degraded.contains(&"ranked".to_owned()));
+        assert_eq!(overview.summoner.as_ref().map(|s| s.name.as_str()), Some("Teste#BR1"));
+    }
+
+    fn fixture(name: &str) -> Value {
+        let text = match name {
+            "summoner" => include_str!("../../tests/fixtures/lcu/summoner.json"),
+            "ranked" => include_str!("../../tests/fixtures/lcu/ranked.json"),
+            "owned-champions" => include_str!("../../tests/fixtures/lcu/owned-champions.json"),
+            "match-history" => include_str!("../../tests/fixtures/lcu/match-history.json"),
+            other => panic!("fixture desconhecida: {other}"),
+        };
+        serde_json::from_str(text).expect("fixture JSON válido")
+    }
+
+    fn fixture_names() -> HashMap<i64, String> {
+        let owned = fixture("owned-champions");
+        let mut names = HashMap::new();
+        for champion in owned.as_array().expect("lista") {
+            if let (Some(id), Some(name)) = (
+                champion.get("id").and_then(Value::as_i64),
+                champion.get("name").and_then(Value::as_str),
+            ) {
+                names.insert(id, name.to_owned());
+            }
+        }
+        names
+    }
+
+    #[test]
+    fn contract_summoner_fixture_parses() {
+        let summoner = parse_summoner(&fixture("summoner")).unwrap();
+        assert_eq!(summoner.name, "Teste#BR1");
+        assert!(summoner.level > 0);
+        assert!(summoner.icon_id > 0);
+    }
+
+    #[test]
+    fn contract_ranked_fixture_prefers_exact_queues() {
+        let (solo, flex) = parse_ranks(&fixture("ranked"));
+        let solo = solo.expect("solo no fixture");
+        let flex = flex.expect("flex no fixture");
+        assert_eq!(solo.queue, "RANKED_SOLO_5x5");
+        assert_eq!(solo.tier, "MASTER");
+        assert_eq!(flex.queue, "RANKED_FLEX_SR");
+    }
+
+    #[test]
+    fn contract_match_fixture_parses_a_real_game() {
+        let history = fixture("match-history");
+        let game = history
+            .pointer("/games/games/0")
+            .expect("primeiro jogo do fixture");
+        let names = fixture_names();
+        let matched = parse_match(game, Some(0), &names).expect("partida");
+        assert!(!matched.champion.is_empty());
+        assert!(matched.duration_seconds > 0);
+        assert!(matched.kills + matched.deaths + matched.assists > 0);
+    }
+
+    #[test]
+    fn champ_select_prefers_local_player_pick_and_ban() {
+        let value = json!({
+            "localPlayerCellId": 2,
+            "myTeam": [{"cellId": 2, "championId": 64}],
+            "actions": [
+                [{"actorCellId": 2, "type": "ban", "championId": 1}],
+                [{"actorCellId": 2, "type": "pick", "championId": 64, "isInProgress": true}]
+            ]
+        });
+        let names = HashMap::from([(1, "Annie".to_owned()), (64, "Lee Sin".to_owned())]);
+        let select = parse_champ_select(&value, &names);
+        assert_eq!(select.my_champion.as_deref(), Some("Lee Sin"));
+        assert_eq!(select.my_pick.as_deref(), Some("Lee Sin"));
+        assert_eq!(select.my_ban.as_deref(), Some("Annie"));
+        assert!(select.my_turn);
+    }
+
+    #[test]
+    fn logged_out_client_is_connected_not_an_error() {
+        let server = MockServer::start();
+        mock_summoner(&server, 404);
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-gameflow/v1/gameflow-phase");
+            then.status(200).json_body(json!("Lobby"));
+        });
+        let _ = server.mock(|when, then| {
+            when.method(GET)
+                .path("/lol-ranked/v1/current-ranked-stats");
+            then.status(404);
+        });
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-lobby/v2/lobby");
+            then.status(404);
+        });
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-champ-select/v1/session");
+            then.status(404);
+        });
+
+        let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
+        let overview =
+            overview_from_client(&client, Duration::from_millis(800)).unwrap();
+        assert!(overview.connected);
+        assert!(overview.summoner.is_none());
+        assert_eq!(overview.phase, "Lobby");
+        assert!(overview.degraded.is_empty(), "{:?}", overview.degraded);
     }
 }
