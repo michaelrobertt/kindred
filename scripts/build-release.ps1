@@ -49,10 +49,43 @@ $stageDir = Join-Path $dist "stage"
 $cargoTomlPath = Join-Path $root "Cargo.toml"
 $issPath = Join-Path $root "installer\riftvault.iss"
 
+function Get-VcVarsPath {
+    if (Get-Command -Name "cl.exe" -ErrorAction SilentlyContinue) { return $null }
+    $vswhere = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path -LiteralPath $vswhere -PathType Leaf) {
+        $installation = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not [string]::IsNullOrWhiteSpace($installation)) {
+            $candidate = Join-Path $installation.Trim() "VC\Auxiliary\Build\vcvars64.bat"
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        }
+    }
+    $candidates = @(
+        (Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvars64.bat"),
+        (Join-Path ([Environment]::GetFolderPath("ProgramFiles")) "Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"),
+        (Join-Path ([Environment]::GetFolderPath("ProgramFiles")) "Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat")
+    )
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+    }
+    return $null
+}
+
+$vcvars = Get-VcVarsPath
+if ($null -ne $vcvars) { Write-Host "Using MSVC environment: $vcvars" }
+
 function Invoke-Cargo {
     param([Parameter(Mandatory = $true)][string[]]$CargoArguments)
     Write-Host ("> cargo " + ($CargoArguments -join " "))
-    & cargo @CargoArguments
+    if ($null -eq $vcvars) {
+        & cargo @CargoArguments
+    } else {
+        $quoted = $CargoArguments | ForEach-Object {
+            if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
+        }
+        $installerDir = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Microsoft Visual Studio\Installer"
+        $line = 'set "PATH=' + $installerDir + ';%PATH%" && call "' + $vcvars + '" >nul && cargo ' + ($quoted -join ' ')
+        & cmd.exe /d /s /c $line
+    }
     if ($LASTEXITCODE -ne 0) {
         throw ("cargo " + ($CargoArguments -join " ") + " failed with exit code $LASTEXITCODE")
     }
