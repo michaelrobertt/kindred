@@ -1,4 +1,4 @@
-# Funcionalidades — KINDRED 0.2.0
+# Funcionalidades — KINDRED 0.3.0
 
 > **Regra:** “implementado” significa que existe código no workspace e o caminho principal foi compilado/testado nesta versão. Não significa que toda variação real foi medida. Onde não houve medição real, o estado é **NÃO MEDIDO**. Nenhum item futuro é apresentado como pronto.
 
@@ -6,9 +6,9 @@
 
 - `cargo fmt --all --check`: passa.
 - `cargo clippy --all-targets --all-features -- -D warnings`: passa na raiz.
-- `cargo test`: **65 testes unitários + 1 teste de integração** (`tests/binary_strings.rs`), 0 falhas.
+- `cargo test`: **68 testes unitários + 1 teste de integração** (`tests/binary_strings.rs`), 0 falhas.
 - `cargo test --manifest-path src-tauri/Cargo.toml`: 0 testes no momento; o shell Tauri é fino.
-- E2E isolado com WebView2/CDP: nove áreas, criação e edição de conta, cópia de usuário, emblemas repetidos, automação e senha mestra.
+- E2E isolado com WebView2/CDP: nove áreas, criação e edição de conta, cópia de usuário, emblemas repetidos, automação e senha mestra. A interface desta versão foi revisada com backend simulado nas dez áreas, incluindo Sobre e atualizações.
 - `node --check ui/app.js`: passa.
 - Testes manuais: login real **1/1** (sem captcha/2FA), leitura de perfil/ranked/maestria/histórico, troca de ícone e fundo, instalador/atalho/desinstalador.
 
@@ -55,6 +55,10 @@
 | Trocar banner | **IMPLEMENTADO; escrita real não repetida nesta revisão** | PUT do objeto completo, preservando crest |
 | Selecionar crest/emblema | **NÃO IMPLEMENTADO** | Catálogo visual não confirmado; a UI diz que o crest é preservado |
 | Prévia de identidade no painel | **IMPLEMENTADO** | Splash, avatar circular e nome do fundo |
+| Título de desafio da conta | **IMPLEMENTADO; seleção real NÃO MEDIDA** | Catálogo LCU, busca, filtro por raridade, posse e remoção |
+| Visual de elo/PDL | **IMPLEMENTADO** | Só visual; prévia e modos sessão, temporizado e permanente. O rank real não é alterado |
+| Filtros de raridade em emblemas e títulos | **IMPLEMENTADO** | Comum, Raro, Épico e Lendário; combinam com a busca |
+| Presença e disponibilidade no Perfil | **IMPLEMENTADO** | Antes em Ferramentas; agora em Utilitários › Perfil |
 
 ## 5. Login, ferramentas e integrações
 
@@ -68,7 +72,7 @@
 | Abrir Riot/League | **IMPLEMENTADO** | `launch`/botões; não mede sucesso do login |
 | Logout | **IMPLEMENTADO** | Exige confirmação |
 | Aceitar partida | **IMPLEMENTADO, opt-in** | Só age em `ReadyCheck`; sem auto-honor/requeue |
-| Automação de pick/ban | **IMPLEMENTADO; seleção real NÃO MEDIDA** | Trava mestre; hover por padrão, confirmação só no turno do jogador |
+| Automação de pick/ban | **IMPLEMENTADO; seleção real NÃO MEDIDA** | Trava mestre; **Pick + confirmar** é o padrão, hover é opcional; confirmação só no turno do jogador |
 | Prioridades por rota e fallback | **IMPLEMENTADO** | Cada rota tem lista ordenada; fallback preenche autofill |
 | Estado ao vivo do champ select | **IMPLEMENTADO** | Fase, campeão, ação, turno e timer da LCU |
 | Log local da automação | **IMPLEMENTADO** | Registra decisões e erros sem token da LCU |
@@ -76,7 +80,7 @@
 | Injeção de plugin/PenguLoader | **AUSENTE** | Não baixa, não carrega, não altera binários |
 | Riot API oficial | **AUSENTE** | Nenhuma chave, nenhuma chamada remota |
 | Discord RPC | **AUSENTE** | Sem SDK, sem presença |
-| Telemetria/auto-update | **AUSENTE** | Sem cliente de analytics; releases manuais com hash |
+| Telemetria/auto-update | **AUSENTE** | Sem analytics e sem auto-update; a checagem de versão é manual, via API pública do GitHub |
 
 ## 6. Empacotamento
 
@@ -94,7 +98,7 @@
 - RSO real, captcha, 2FA, DPI >100%, Windows 11 e monitores mistos **não foram medidos**.
 - A escrita de itens não possuídos depende da LCU; não há garantia de aceitação.
 - A troca de banner preserva o crest/emblema atual; a seleção visual de crest não está exposta.
-- Automação de pick/ban não foi confirmada em uma seleção real; o modo hover é o padrão.
+- Automação de pick/ban não foi confirmada em uma seleção real; o padrão é **Pick + confirmar**, com hover opcional.
 - Não há benchmark de 100+ contas nem de memória do webview.
 - O instalador não é assinado.
 - Automação pode contrariar os Termos da Riot; use por sua conta e risco.

@@ -1,6 +1,6 @@
-# Segurança — KINDRED 0.2.0
+# Segurança — KINDRED 0.3.0
 
-> **Status:** documento da versão **0.2.0** (2026-11-30). O produto **não foi auditado** por terceiros. As afirmações abaixo descrevem o código e os testes desta versão; não são garantia de segurança. Limites e riscos residuais são explícitos.
+> **Status:** documento da versão **0.3.0** (2026-12-01). O produto **não foi auditado** por terceiros. As afirmações abaixo descrevem o código e os testes desta versão; não são garantia de segurança. Limites e riscos residuais são explícitos.
 >
 > O KINDRED é um app desktop Tauri, local, sem telemetria e sem servidor. O ativo principal é a credencial Riot (usuário + senha) e a senha mestra que protege a base local. O adversário mais difícil considerado é **malware rodando como o mesmo usuário do Windows**: ACL, DPAPI e criptografia em repouso não vencem esse adversário.
 
@@ -63,11 +63,11 @@ O módulo `src/login/` usa UI Automation/teclado, sem injetar código no cliente
 - **Aborto:** hotkey global `Ctrl+Alt+Shift+Q` interrompe a automação. `--dry-run` valida o plano sem digitar.
 - **Limite:** uma tentativa real bem-sucedida foi medida, sem captcha/2FA. Captcha, 2FA, “Are you still there?”, DPI >100% e variações de layout **não foram medidos**.
 
-A automação de pick/ban usa apenas endpoints da LCU (PATCH do campeão e POST de confirmação), sem injetar teclado ou mouse no cliente. A trava mestre é local; o modo hover é o padrão e a confirmação só ocorre no turno do jogador. A seleção real ainda não foi medida.
+A automação de pick/ban usa apenas endpoints da LCU (PATCH do campeão e POST de confirmação), sem injetar teclado ou mouse no cliente. A trava mestre é local; o padrão é **Pick + confirmar**, o hover é opcional e a confirmação só ocorre no turno do jogador. A seleção real ainda não foi medida.
 
 ## 7. Tauri, CSP e segredos no frontend
 
-- A janela carrega apenas assets locais embutidos; não há CDN, fonte remota, analytics, crash reporter ou update checker.
+- A janela carrega apenas assets locais embutidos; não há CDN, fonte remota, analytics ou crash reporter. A checagem de atualizações usa a API pública do GitHub, pelo backend Rust, e só é feita ao abrir **Sobre** ou clicar em **Verificar agora**.
 - A CSP permite script apenas de `'self'`; não há JavaScript inline. Estilos inline são permitidos para a lista virtualizada e prévias.
 - O frontend recebe dados de exibição, nunca a senha de uma conta depois de gravada. Senhas de conta/mestre cruzam o IPC somente para autenticar, criar ou editar, e são `Zeroizing` no lado Rust.
 - Erros de IPC são mensagens curtas; não incluem senhas, tokens, lockfile, PUUID ou Riot ID completo.

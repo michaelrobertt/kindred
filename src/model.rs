@@ -204,6 +204,12 @@ pub struct Account {
     pub server: Option<Provenanced<String>>,
     #[serde(default)]
     pub level: Option<Provenanced<u32>>,
+    /// Ícone de invocador capturado no último sync, como data URL.
+    /// Guardar o bitmap evita buscar imagens de perfil fora deste computador.
+    #[serde(default)]
+    pub profile_icon_id: Option<Provenanced<u32>>,
+    #[serde(default)]
+    pub profile_icon_data: Option<String>,
     #[serde(default)]
     pub solo: Option<Provenanced<Rank>>,
     #[serde(default)]
@@ -234,6 +240,8 @@ impl Account {
             riot_id: None,
             server: None,
             level: None,
+            profile_icon_id: None,
+            profile_icon_data: None,
             solo: None,
             flex: None,
             notes: String::new(),

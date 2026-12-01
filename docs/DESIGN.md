@@ -1,4 +1,4 @@
-# Design — KINDRED 0.2.0
+# Design — KINDRED 0.3.0
 
 > **Status:** direção implementada na interface Tauri atual. A referência é uma ferramenta de perfil e desempenho para League — densa, escura e escaneável —, sem copiar assets, textos ou layout exato da Riot.
 
@@ -23,19 +23,20 @@
 | Partidas  | +----------------------+ +---------------------------+ |
 | CONTA     | | perfil + ranks       | | historico / sessao        | |
 | Contas    | +----------------------+ +---------------------------+ |
+| Amigos    | +----------------------+ +---------------------------+ |
+| UTILITARIOS | | Solo/Duo e Flex    | | pick/ban e atalhos        | |
 | Perfil    | +----------------------+ +---------------------------+ |
-| Amigos    | | Solo/Duo e Flex      | | pick/ban e atalhos        | |
-| AUTOMACAO | +----------------------+ +---------------------------+ |
 | Automacao |                                                        |
-| SISTEMA   |                                                        |
 | Ferramentas|                                                       |
+| SISTEMA   |                                                        |
+| Sobre     |                                                        |
 | Ajustes   |                                                        |
 +-----------+--------------------------------------------------------+
-| Protegido | KINDRED 0.2.0          LCU consultada ha 0s             |
+| Protegido | KINDRED 0.3.0          LCU consultada ha 0s             |
 +-----------+--------------------------------------------------------+
 ```
 
-- **Sidebar 232 px:** marca, grupos JOGAR/CONTA/AUTOMAÇÃO/SISTEMA, badges de contagem e cartão de proteção.
+- **Sidebar 232 px:** marca, grupos JOGAR/CONTA/UTILITÁRIOS/SISTEMA, badges de contagem e cartão de proteção. Utilitários contém Perfil, Automação e Ferramentas, nessa ordem; Sobre e Ajustes ficam em Sistema.
 - **Topbar 58 px:** seção atual, patch, conexão com a LCU, busca global e avatar.
 - **Conteúdo:** grid de 12 colunas; cartões de 12 px de raio, borda de 1 px e sombra discreta.
 - **Contas:** lista à esquerda, detalhe com proveniência à direita; em telas estreitas, uma coluna.
@@ -68,7 +69,9 @@ Tipografia: **Manrope** (variável, embarcada) para toda a interface; números u
 - **Modal:** overlay escuro, painel de 12 px, foco no primeiro campo, `Esc` fecha e `Enter` confirma.
 - **Badges:** posse, vitória/derrota, rank e tag usam cor + texto; nenhum estado depende só de cor.
 - **Estados vazios:** uma frase e uma ação, sem ilustrações gigantes.
-- **Emblemas:** três slots, catálogo com 353 tokens, repetição permitida e nível de desafio selecionável.
+- **Emblemas e títulos:** três slots de emblema com 353 tokens e repetição permitida; títulos da conta, ambos com busca, filtro por raridade e estado de posse.
+- **Visual de elo:** prévia com seletor de elo/divisão/PDL e três modos (sessão, temporizado, permanente); o rank real permanece visível.
+- **Sobre:** autor, links externos e cartão de atualização com estados verificado, em dia, disponível e sem conexão.
 
 ## 5. Acessibilidade e DPI
 
@@ -81,5 +84,5 @@ Tipografia: **Manrope** (variável, embarcada) para toda a interface; números u
 
 - Não é uma réplica do cliente da Riot nem se apresenta como afiliado.
 - Não é um injetor de plugins: não carrega PenguLoader, overlay ou código no jogo.
-- A automação de pick/ban é opt-in e opera apenas pela LCU local; hover é o padrão.
+- A automação de pick/ban é opt-in e opera apenas pela LCU local; **Pick + confirmar** é o padrão e o hover é opcional.
 - Não há tema claro, mobile ou web. O alvo é Windows 10/11 x64.

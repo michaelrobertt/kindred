@@ -73,10 +73,15 @@ fn main() {
             commands::live_set_presence,
             commands::live_friends,
             commands::live_remove_friend,
+            commands::live_remove_friends,
             commands::live_remove_all_friends,
             commands::live_challenge_tokens,
+            commands::live_challenge_titles,
             commands::live_set_challenge_tokens,
+            commands::live_set_challenge_title,
             commands::live_set_challenge_level,
+            commands::check_update,
+            commands::open_external,
             commands::open_data_folder,
         ])
         .on_window_event(|window, event| {

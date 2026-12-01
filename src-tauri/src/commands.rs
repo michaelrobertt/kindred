@@ -97,6 +97,8 @@ pub struct AccountSummary {
     pub masked_email: String,
     pub server: Option<String>,
     pub level: Option<u32>,
+    pub profile_icon_id: Option<u32>,
+    pub profile_icon_data: Option<String>,
     pub solo: Option<Rank>,
     pub flex: Option<Rank>,
     pub tags: Vec<String>,
@@ -118,6 +120,8 @@ pub struct AccountDetail {
     pub riot_id: Option<Provenanced<String>>,
     pub server: Option<Provenanced<String>>,
     pub level: Option<Provenanced<u32>>,
+    pub profile_icon_id: Option<Provenanced<u32>>,
+    pub profile_icon_data: Option<String>,
     pub solo: Option<Provenanced<Rank>>,
     pub flex: Option<Provenanced<Rank>>,
     pub last_sync_at: Option<DateTime<Utc>>,
@@ -291,6 +295,8 @@ fn summary_from(account: &Account) -> AccountSummary {
         masked_email: service::mask_email(&account.email),
         server: account.server.as_ref().map(|value| value.value.clone()),
         level: account.level.as_ref().map(|value| value.value),
+        profile_icon_id: account.profile_icon_id.as_ref().map(|value| value.value),
+        profile_icon_data: account.profile_icon_data.clone(),
         solo: account.solo.as_ref().map(|value| value.value.clone()),
         flex: account.flex.as_ref().map(|value| value.value.clone()),
         tags: account.tags.clone(),
@@ -313,6 +319,8 @@ fn detail_from(account: &Account) -> AccountDetail {
         riot_id: account.riot_id.clone(),
         server: account.server.clone(),
         level: account.level.clone(),
+        profile_icon_id: account.profile_icon_id.clone(),
+        profile_icon_data: account.profile_icon_data.clone(),
         solo: account.solo.clone(),
         flex: account.flex.clone(),
         last_sync_at: account.last_sync_at,
@@ -1069,6 +1077,16 @@ pub async fn live_remove_friend(friend_id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn live_remove_friends(
+    friend_ids: Vec<String>,
+) -> Result<lcu::live::FriendRemoval, String> {
+    tauri::async_runtime::spawn_blocking(move || lcu::live::remove_friends(friend_ids))
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
 pub async fn live_remove_all_friends() -> Result<u32, String> {
     tauri::async_runtime::spawn_blocking(lcu::live::remove_all_friends)
         .await
@@ -1095,6 +1113,24 @@ pub async fn live_set_challenge_tokens(
 }
 
 #[tauri::command]
+pub async fn live_challenge_titles() -> Result<lcu::live::ChallengeTitles, String> {
+    tauri::async_runtime::spawn_blocking(lcu::live::challenge_titles)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
+pub async fn live_set_challenge_title(
+    title_id: String,
+) -> Result<lcu::live::ChallengeTitles, String> {
+    tauri::async_runtime::spawn_blocking(move || lcu::live::set_challenge_title(title_id))
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+        .map_err(error_text)
+}
+
+#[tauri::command]
 pub async fn live_set_challenge_level(level: String, points: u64) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || lcu::live::set_challenge_level(&level, points))
         .await
@@ -1110,6 +1146,189 @@ pub async fn live_asset_data(path: String) -> Result<String, String> {
         .map_err(error_text)
 }
 
+#[derive(Serialize)]
+pub struct UpdateInfo {
+    pub current_version: String,
+    pub latest_version: String,
+    pub available: bool,
+    pub release_url: String,
+    pub download_url: Option<String>,
+    pub notes: String,
+}
+
+#[derive(serde::Deserialize)]
+struct GithubRelease {
+    #[serde(default)]
+    tag_name: String,
+    #[serde(default)]
+    html_url: String,
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
+    assets: Vec<GithubAsset>,
+}
+
+#[derive(serde::Deserialize)]
+struct GithubAsset {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    browser_download_url: String,
+}
+
+fn version_parts(raw: &str) -> Option<Vec<u64>> {
+    let core = raw
+        .trim()
+        .trim_start_matches(['v', 'V'])
+        .split(['-', '+'])
+        .next()?;
+    if core.is_empty() {
+        return None;
+    }
+    core.split('.')
+        .map(|part| part.parse::<u64>().ok())
+        .collect()
+}
+
+fn version_is_newer(latest: &str, current: &str) -> bool {
+    let Some(latest) = version_parts(latest) else {
+        return false;
+    };
+    let Some(current) = version_parts(current) else {
+        return false;
+    };
+    for index in 0..latest.len().max(current.len()) {
+        let left = latest.get(index).copied().unwrap_or(0);
+        let right = current.get(index).copied().unwrap_or(0);
+        if left != right {
+            return left > right;
+        }
+    }
+    false
+}
+
+#[tauri::command]
+pub async fn check_update() -> Result<UpdateInfo, String> {
+    tauri::async_runtime::spawn_blocking(check_update_blocking)
+        .await
+        .map_err(|error| format!("falha interna: {error}"))?
+}
+
+fn check_update_blocking() -> Result<UpdateInfo, String> {
+    const ENDPOINT: &str = "https://api.github.com/repos/michaelrobertt/kindred/releases/latest";
+    let current_version = env!("CARGO_PKG_VERSION").to_owned();
+    let client = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .user_agent(format!("KINDRED/{current_version}"))
+        .build()
+        .map_err(|_| "não foi possível iniciar a verificação de atualizações".to_owned())?;
+    let response = client.get(ENDPOINT).send().map_err(|error| {
+        if error.is_timeout() {
+            "A verificação demorou demais. Tente novamente em instantes.".to_owned()
+        } else {
+            "Sem conexão com o GitHub. Confira sua internet e tente de novo.".to_owned()
+        }
+    })?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Err("Ainda não há uma versão pública para comparar.".to_owned());
+    }
+    if response.status() == reqwest::StatusCode::FORBIDDEN
+        || response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
+    {
+        return Err("O GitHub limitou as verificações agora. Tente mais tarde.".to_owned());
+    }
+    if !response.status().is_success() {
+        return Err(format!(
+            "O GitHub respondeu HTTP {}. Tente novamente mais tarde.",
+            response.status().as_u16()
+        ));
+    }
+    let release: GithubRelease = response
+        .json()
+        .map_err(|_| "O GitHub devolveu uma resposta inesperada.".to_owned())?;
+    if release.tag_name.trim().is_empty() {
+        return Err("A release mais recente não informou uma versão.".to_owned());
+    }
+    let download_url = release
+        .assets
+        .iter()
+        .find(|asset| {
+            let name = asset.name.to_ascii_lowercase();
+            name.starts_with("kindred-setup-") && name.ends_with(".exe")
+        })
+        .map(|asset| asset.browser_download_url.clone())
+        .filter(|url| !url.is_empty())
+        .or_else(|| {
+            release
+                .assets
+                .iter()
+                .find(|asset| asset.name.to_ascii_lowercase().ends_with(".exe"))
+                .map(|asset| asset.browser_download_url.clone())
+        });
+    Ok(UpdateInfo {
+        current_version: current_version.clone(),
+        latest_version: release
+            .tag_name
+            .trim()
+            .trim_start_matches(['v', 'V'])
+            .to_owned(),
+        available: version_is_newer(&release.tag_name, &current_version),
+        release_url: release.html_url,
+        download_url,
+        notes: release.body.unwrap_or_default(),
+    })
+}
+
+#[tauri::command]
+pub fn open_external(url: String) -> Result<(), String> {
+    let url = url.trim();
+    if url.len() > 2048
+        || !url.starts_with("https://")
+        || url.chars().any(|ch| ch.is_control() || ch.is_whitespace())
+    {
+        return Err("link inválido".to_owned());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
+            .spawn()
+            .map(|_| ())
+            .map_err(|_| "não foi possível abrir o navegador".to_owned())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|_| "não foi possível abrir o navegador".to_owned())
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+            .map_err(|_| "não foi possível abrir o navegador".to_owned())
+    }
+}
+
 fn parse_id(value: &str) -> Result<Uuid, String> {
     Uuid::parse_str(value.trim()).map_err(|_| "identificador de conta inválido".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::version_is_newer;
+
+    #[test]
+    fn update_version_comparison_ignores_prefix_and_suffix() {
+        assert!(version_is_newer("v0.3.0", "0.2.9"));
+        assert!(version_is_newer("1.0", "0.9.9"));
+        assert!(version_is_newer("0.3.1-beta.1", "0.3.0"));
+        assert!(!version_is_newer("v0.2.0", "0.3.0"));
+        assert!(!version_is_newer("0.3.0", "0.3.0"));
+        assert!(!version_is_newer("versão inválida", "0.3.0"));
+    }
 }

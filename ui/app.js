@@ -5,10 +5,19 @@
    Local-only League companion. No remote data, no telemetry.
    ============================================================ */
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 const DD_VERSION = '16.23.1';
 const DD_PATCH = '16.23';
 const AUTOMATION_KEY = 'kindred.automation.v1';
+const AUTOMATION_VERSION = 2;
+const RANK_VISUAL_KEY = 'kindred.rankVisual.v1';
+const RARITY_FILTERS = [
+  { key: 'all', label: 'Todos' },
+  { key: 'common', label: 'Comum' },
+  { key: 'rare', label: 'Raro' },
+  { key: 'epic', label: 'Épico' },
+  { key: 'legendary', label: 'Lendário' }
+];
 const ROLE_ORDER = ['top', 'jungle', 'mid', 'bottom', 'support'];
 const ROLE_LABEL = { top: 'Topo', jungle: 'Jungle', mid: 'Mid', bottom: 'Bot', support: 'Suporte' };
 const TIER_LABEL = {
@@ -30,6 +39,7 @@ const VIEW_META = {
   friends: { title: 'Amigos', search: 'Buscar amigo…', enabled: true },
   automation: { title: 'Automação', search: 'Busca não disponível nesta página', enabled: false },
   tools: { title: 'Ferramentas', search: 'Busca não disponível nesta página', enabled: false },
+  about: { title: 'Sobre', search: 'Busca não disponível nesta página', enabled: false },
   settings: { title: 'Ajustes', search: 'Busca não disponível nesta página', enabled: false }
 };
 const CHAMPION_CATALOG = Array.isArray(window.__CHAMPION_CATALOG__) ? window.__CHAMPION_CATALOG__ : [];
@@ -185,6 +195,119 @@ function rankLp(rank) {
   if (!rank) return '—';
   return fmtInt(rank.lp) + ' LP';
 }
+function loadRankVisual() {
+  try {
+    const raw = window.localStorage.getItem(RANK_VISUAL_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    if (!value || !TIER_FILE[String(value.tier || '').toUpperCase()]) return null;
+    if (value.mode === 'timed' && (!value.expiresAt || Number(value.expiresAt) <= Date.now())) {
+      window.localStorage.removeItem(RANK_VISUAL_KEY);
+      return null;
+    }
+    return {
+      tier: String(value.tier).toUpperCase(),
+      division: String(value.division || 'IV').toUpperCase(),
+      lp: Math.max(0, Math.min(9999, Number(value.lp) || 0)),
+      mode: value.mode === 'permanent' ? 'permanent' : 'timed',
+      expiresAt: Number(value.expiresAt) || 0
+    };
+  } catch (_) { return null; }
+}
+
+function rankOverrideRank() {
+  const visual = S.rankVisual;
+  if (!visual) return null;
+  const base = (S.dash && S.dash.solo) || (S.profileVisual && S.profileVisual.solo) || {};
+  return {
+    queue: 'RANKED_SOLO_5x5',
+    tier: visual.tier,
+    division: visual.division,
+    lp: visual.lp,
+    wins: Number(base.wins) || 0,
+    losses: Number(base.losses) || 0,
+    provisional: false
+  };
+}
+
+function effectiveSoloRank() {
+  return rankOverrideRank() || (S.dash && S.dash.solo) || (S.profileVisual && S.profileVisual.solo) || null;
+}
+
+function expireRankVisual() {
+  if (!S.rankVisual || S.rankVisual.mode !== 'timed' || Number(S.rankVisual.expiresAt) > Date.now()) return;
+  saveRankVisual(null);
+  S.rankMode = 'session';
+  if (S.view === 'profile') renderRankCustomizer();
+  if (S.view === 'dashboard' && S.dash) renderDashboard();
+  toast('O visual de elo temporário expirou. Rank original restaurado.', 'success');
+}
+
+function rankVisualLabel(visual) {
+  if (!visual) return 'original';
+  if (visual.mode === 'permanent') return 'visual permanente';
+  if (visual.mode === 'timed') {
+    return 'visual até ' + new Date(visual.expiresAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  return 'visual até fechar';
+}
+
+function saveRankVisual(visual) {
+  S.rankVisual = visual;
+  try {
+    if (!visual) window.localStorage.removeItem(RANK_VISUAL_KEY);
+    else if (visual.mode === 'permanent' || visual.mode === 'timed') {
+      window.localStorage.setItem(RANK_VISUAL_KEY, JSON.stringify(visual));
+    } else {
+      window.localStorage.removeItem(RANK_VISUAL_KEY);
+    }
+  } catch (_) { toast('Não foi possível salvar o visual neste computador.', 'error'); }
+}
+
+function rarityKey(value) {
+  const raw = norm(value).toUpperCase();
+  if (!raw) return 'common';
+  if (raw.indexOf('LEGEND') >= 0 || raw.indexOf('MYTH') >= 0 || raw.indexOf('MITIC') >= 0 ||
+    raw.indexOf('MASTER') >= 0 || raw.indexOf('GRANDMASTER') >= 0 || raw.indexOf('CHALLENGER') >= 0 ||
+    raw.indexOf('LENDAR') >= 0) return 'legendary';
+  if (raw.indexOf('EPIC') >= 0 || raw.indexOf('EPICO') >= 0 || raw.indexOf('PLATINUM') >= 0 ||
+    raw.indexOf('EMERALD') >= 0 || raw.indexOf('DIAMOND') >= 0) return 'epic';
+  if (raw.indexOf('RARE') >= 0 || raw.indexOf('RARO') >= 0 || raw.indexOf('SILVER') >= 0 ||
+    raw.indexOf('GOLD') >= 0) return 'rare';
+  return 'common';
+}
+
+function rarityFromLevel(level) { return rarityKey(level); }
+function rarityLabel(key) {
+  const found = RARITY_FILTERS.find(function (item) { return item.key === key; });
+  return found ? found.label : 'Comum';
+}
+function rarityTag(key) {
+  const safe = rarityKey(key);
+  return '<span class="rarity-tag" data-rarity="' + safe + '">' + esc(rarityLabel(safe)) + '</span>';
+}
+
+
+function avatarData(data) {
+  return typeof data === 'string' && data.indexOf('data:image/') === 0 ? data : '';
+}
+function avatarHtml(name, data, extraClass) {
+  const url = avatarData(data);
+  return '<span class="account-avatar ' + (extraClass || '') + '">' +
+    '<span class="account-avatar-initials">' + esc(initials(name || '?')) + '</span>' +
+    (url ? '<img src="' + esc(url) + '" alt="" data-avatar-image />' : '') + '</span>';
+}
+function detailAvatarHtml(name, data) {
+  const url = avatarData(data);
+  return '<div class="detail-icon"><span class="detail-icon-initials">' + esc(initials(name || '?')) + '</span>' +
+    (url ? '<img src="' + esc(url) + '" alt="" data-avatar-image />' : '') + '</div>';
+}
+function bindAvatarFallbacks(root) {
+  if (!root) return;
+  $$('img[data-avatar-image]', root).forEach(function (img) {
+    img.addEventListener('error', function () { img.remove(); }, { once: true });
+  });
+}
 function rankWinrate(rank) {
   if (!rank) return 0;
   const total = Number(rank.wins || 0) + Number(rank.losses || 0);
@@ -259,9 +382,9 @@ function blankPriorities() {
 }
 function defaultAutomation() {
   return {
-    version: 1,
+    version: AUTOMATION_VERSION,
     master: false,
-    pick: { enabled: true, mode: 'hover', priorities: blankPriorities(), fallback: [], fillAutofill: true },
+    pick: { enabled: true, mode: 'lock', priorities: blankPriorities(), fallback: [], fillAutofill: true },
     ban: { enabled: false, priorities: blankPriorities(), fallback: [] }
   };
 }
@@ -280,12 +403,13 @@ function normalizeAutomation(raw) {
   const base = defaultAutomation();
   if (!raw || typeof raw !== 'object') return base;
   const out = base;
+  const legacy = Number(raw.version) < AUTOMATION_VERSION;
   out.master = Boolean(raw.master);
   ['pick', 'ban'].forEach(function (kind) {
     const src = raw[kind] && typeof raw[kind] === 'object' ? raw[kind] : {};
     out[kind].enabled = src.enabled === undefined ? out[kind].enabled : Boolean(src.enabled);
     if (kind === 'pick') {
-      out.pick.mode = src.mode === 'lock' ? 'lock' : 'hover';
+      out.pick.mode = legacy ? 'lock' : (src.mode === 'lock' ? 'lock' : 'hover');
       out.pick.fillAutofill = src.fillAutofill === undefined ? true : Boolean(src.fillAutofill);
     }
     ROLE_ORDER.forEach(function (role) {
@@ -351,10 +475,16 @@ const S = {
   friendsAt: 0,
   friendsBusy: false,
   friendsError: '',
+  friendsSelected: new Set(),
   profileVisual: null,
   profileAt: 0,
   profileBusy: false,
   profileError: '',
+  rankVisual: loadRankVisual(),
+  rankMode: (loadRankVisual() || {}).mode || 'session',
+  rankBusy: false,
+  titles: null,
+  titlesBusy: false,
   banners: null,
   tokens: null,
   tokenSlots: [0, 0, 0],
@@ -383,6 +513,8 @@ const S = {
   acceptBusy: false,
   lastAutoAcceptAt: 0,
   lastTouchAt: 0,
+  update: null,
+  updateBusy: false,
   timers: {},
   eventsBound: false
 };
@@ -889,6 +1021,7 @@ function setView(view) {
   else if (view === 'friends') ensureFriends();
   else if (view === 'automation') { renderAutomation(); refreshAutoState(true); }
   else if (view === 'tools') refreshTools(true);
+  else if (view === 'about') ensureAbout();
   else if (view === 'settings') renderSettings();
 }
 
@@ -1048,7 +1181,7 @@ function renderDashboard() {
   const sum = S.dash && S.dash.summoner;
   const profile = S.profileVisual || {};
   const account = accountForSummoner(sum && sum.name);
-  const rank = S.dash ? (S.dash.solo || S.dash.flex) : null;
+  const rank = effectiveSoloRank() || (S.dash ? S.dash.flex : null);
   const phase = S.dash ? String(S.dash.phase || '') : '';
   const phaseKey = phase.toLowerCase();
   const ready = phaseKey === 'readycheck';
@@ -1102,7 +1235,7 @@ function renderDashboard() {
     }
   }
 
-  renderRankCard('solo', S.dash ? S.dash.solo : null);
+  renderRankCard('solo', effectiveSoloRank());
   renderRankCard('flex', S.dash ? S.dash.flex : null);
 
   const accept = $('#dash-accept');
@@ -1439,10 +1572,11 @@ function renderAccountList() {
   host.innerHTML = list.map(function (account) {
     const selected = account.id === S.selectedId;
     return '<button type="button" role="option" aria-selected="' + (selected ? 'true' : 'false') + '" class="account-row' + (selected ? ' selected' : '') + '" data-account-id="' + esc(account.id) + '">' +
-      '<span class="account-avatar">' + (account.riot_id ? esc(initials(account.riot_id)) : esc(initials(account.label))) + '</span>' +
+      avatarHtml(account.riot_id || account.label, account.profile_icon_data) +
       '<span class="row-main"><b>' + esc(account.label) + '</b><span>' + esc(account.riot_id || ('login ' + account.masked_email)) + '</span></span>' +
       '<span class="row-side"><b>' + esc(account.server || '—') + '</b><span>' + (account.level ? 'Nv. ' + fmtInt(account.level) : 'sem nível') + '</span></span></button>';
   }).join('');
+  bindAvatarFallbacks(host);
 }
 
 function renderDetailEmpty() {
@@ -1465,11 +1599,12 @@ function rankMini(label, rank) {
 }
 function accountDetailHtml(account) {
   const tags = (account.tags || []).map(function (tag) { return '<span class="pill quiet">' + esc(tag) + '</span>'; }).join('');
+  const riotId = account.riot_id ? (typeof account.riot_id === 'string' ? account.riot_id : account.riot_id.value) : '';
   const badges = (account.has_password ? '<span class="pill quiet">senha salva</span>' : '<span class="pill quiet">sem senha</span>') +
     (account.identity_bound ? '<span class="pill quiet">identidade vinculada</span>' : '') + tags;
   return '<div class="detail-card">' +
-    '<div class="detail-top"><div class="detail-icon">' + esc(initials(account.label)) + '</div>' +
-      '<div class="detail-title"><h2>' + esc(account.label) + '</h2><p>' + esc(account.riot_id || 'Riot ID não vinculado') + ' · login ' + esc(account.masked_email) + '</p></div>' +
+    '<div class="detail-top">' + detailAvatarHtml(riotId || account.label, account.profile_icon_data) +
+      '<div class="detail-title"><h2>' + esc(account.label) + '</h2><p>' + esc(riotId || 'Riot ID não vinculado') + ' · login ' + esc(account.masked_email) + '</p></div>' +
       '<div class="detail-badges">' + badges + '</div></div>' +
     '<div class="detail-body">' +
       '<div class="meta-grid">' +
@@ -1506,7 +1641,7 @@ async function loadDetail(id) {
     const account = await call('account_detail', { accountId: id });
     if (S.selectedId !== id) return;
     S.detail = account;
-    if (host) host.innerHTML = accountDetailHtml(account);
+    if (host) { host.innerHTML = accountDetailHtml(account); bindAvatarFallbacks(host); }
   } catch (error) {
     if (host) host.innerHTML = emptyHtml('alert', 'Não foi possível abrir a conta', esc(errText(error)));
   } finally {
@@ -1753,6 +1888,9 @@ function openChoiceModal(title, description, choices, onPick) {
 
 async function ensureProfile() {
   renderProfile();
+  renderRankCustomizer();
+  renderProfileTitles();
+  if (!S.titles && !S.titlesBusy) loadTitles(false);
   if ((!S.profileVisual || !S.tokens) && !S.profileBusy) await loadProfile();
 }
 
@@ -1777,6 +1915,7 @@ async function loadProfile() {
   }
   S.profileBusy = false;
   renderProfile();
+  renderRankCustomizer();
   renderTokens();
   renderChrome();
 }
@@ -1800,6 +1939,195 @@ function renderProfile() {
     pill.className = 'pill ' + (S.profileError ? 'warn' : 'quiet');
   }
   setText($('#profile-note'), S.profileError || 'Ícones, fundos e banners vêm da LCU local. Itens não possuídos aparecem marcados, mas a LCU decide se aceita.');
+}
+
+function realSoloRank() {
+  return (S.profileVisual && S.profileVisual.solo) || (S.dash && S.dash.solo) || null;
+}
+
+function rankDraft() {
+  const tier = $('#rank-custom-tier-input') ? $('#rank-custom-tier-input').value : 'IRON';
+  const division = $('#rank-custom-division-input') ? $('#rank-custom-division-input').value : 'IV';
+  const lp = Number($('#rank-custom-lp-input') ? $('#rank-custom-lp-input').value : 0);
+  return { tier: tier, division: division, lp: Math.max(0, Math.min(9999, Number.isFinite(lp) ? lp : 0)) };
+}
+
+function renderRankPreview() {
+  if (!$('#rank-custom-emblem')) return;
+  const draft = rankDraft();
+  const real = realSoloRank();
+  $('#rank-custom-emblem').src = rankEmblem(draft.tier);
+  setText($('#rank-custom-tier'), tierLabel(draft.tier) + (draft.division ? ' ' + draft.division : ''));
+  setText($('#rank-custom-lp'), fmtInt(draft.lp) + ' PDL');
+  setText($('#rank-custom-original'), 'Rank real: ' + (real ? rankText(real) + ' · ' + fmtInt(real.lp) + ' PDL' : 'sem elo'));
+  setText($('#rank-custom-badge'), rankVisualLabel(S.rankVisual));
+}
+
+function renderRankCustomizer() {
+  const host = $('#rank-custom-tier-input');
+  if (!host) return;
+  const visual = S.rankVisual;
+  const source = visual || realSoloRank();
+  host.value = source ? String(source.tier || 'IRON').toUpperCase() : 'IRON';
+  $('#rank-custom-division-input').value = source && source.division ? String(source.division).toUpperCase() : 'IV';
+  $('#rank-custom-lp-input').value = source ? Number(source.lp) || 0 : 0;
+  S.rankMode = visual ? visual.mode : (S.rankMode || 'session');
+  $$('[data-rank-mode]').forEach(function (button) {
+    const active = button.getAttribute('data-rank-mode') === S.rankMode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const duration = $('#rank-custom-duration-field');
+  if (duration) duration.classList.toggle('hidden', S.rankMode !== 'timed');
+  const status = $('#rank-custom-status');
+  if (status) {
+    if (visual && visual.mode === 'timed') status.textContent = 'Volta ao normal em ' + new Date(visual.expiresAt).toLocaleString('pt-BR');
+    else if (visual) status.textContent = 'Visual ativo. O elo real continua o mesmo.';
+    else status.textContent = 'Sem alteração visual.';
+  }
+  renderRankPreview();
+}
+
+function refreshRankSurfaces() {
+  if (S.view === 'dashboard' && S.dash) renderDashboard();
+  if (S.view === 'profile') renderRankCustomizer();
+}
+
+async function applyRankVisual(button) {
+  const draft = rankDraft();
+  if (!TIER_FILE[draft.tier]) { toast('Escolha um elo válido.', 'error'); return; }
+  let expiresAt = 0;
+  if (S.rankMode === 'timed') {
+    const minutes = Number($('#rank-custom-duration') ? $('#rank-custom-duration').value : 0);
+    if (!Number.isFinite(minutes) || minutes <= 0) { toast('Escolha uma duração válida.', 'error'); return; }
+    expiresAt = Date.now() + minutes * 60000;
+  }
+  const visual = {
+    tier: draft.tier,
+    division: draft.division,
+    lp: draft.lp,
+    mode: S.rankMode,
+    expiresAt: expiresAt
+  };
+  setBusy(button, true);
+  try {
+    saveRankVisual(visual);
+    renderRankCustomizer();
+    refreshRankSurfaces();
+    toast(S.rankMode === 'permanent' ? 'Visual permanente aplicado.' :
+      S.rankMode === 'timed' ? 'Visual aplicado pelo tempo escolhido.' : 'Visual aplicado até fechar o app.', 'success');
+  } finally { setBusy(button, false); }
+}
+
+function restoreRankVisual() {
+  saveRankVisual(null);
+  S.rankMode = 'session';
+  renderRankCustomizer();
+  refreshRankSurfaces();
+  toast('Visual restaurado para o rank real.', 'success');
+}
+
+function loadTitles(notify) {
+  if (S.titlesBusy) return;
+  S.titlesBusy = true;
+  renderProfileTitles();
+  call('live_challenge_titles').then(function (titles) {
+    S.titles = titles && typeof titles === 'object' ? titles : { selected: '', titles: [] };
+    if (!Array.isArray(S.titles.titles)) S.titles.titles = [];
+  }).catch(function (error) {
+    S.titlesError = errText(error);
+    if (notify) toast(S.titlesError, 'error');
+  }).finally(function () {
+    S.titlesBusy = false;
+    renderProfileTitles();
+  });
+}
+
+function titleSelectedName() {
+  if (!S.titles) return 'Nenhum título selecionado';
+  const id = String(S.titles.selected || '');
+  const found = S.titles.titles.find(function (title) { return String(title.id) === id; });
+  return found ? found.name : (id ? 'Título ' + id : 'Nenhum título selecionado');
+}
+
+function renderProfileTitles() {
+  setText($('#profile-title-selected'), S.titles ? titleSelectedName() : '');
+  setText($('#profile-title-current'), S.titles ? titleSelectedName() : (S.titlesBusy ? 'Carregando títulos…' : 'Nenhum título selecionado'));
+  const owned = S.titles && Array.isArray(S.titles.titles) ? S.titles.titles.filter(function (title) { return title.owned; }).length : 0;
+  setText($('#profile-title-count'), S.titles ? owned + ' ' + plural(owned, 'título', 'títulos') : (S.titlesBusy ? '…' : '—'));
+}
+
+function openTitlePicker() {
+  if (!S.titles || !S.titles.titles.length) {
+    toast(S.titlesError || 'Nenhum título carregado. Abra o League e atualize o perfil.', 'error');
+    return;
+  }
+  let filter = '';
+  let rarity = 'all';
+  const list = S.titles.titles.slice().sort(function (a, b) {
+    if (Boolean(b.owned) !== Boolean(a.owned)) return a.owned ? -1 : 1;
+    return String(a.name).localeCompare(String(b.name), 'pt-BR');
+  });
+  const html = '<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+    '<div class="modal-head"><div><h2 id="modal-title">Escolher título</h2><p>Os títulos vêm da LCU. Títulos não possuídos aparecem, mas não podem ser aplicados.</p></div>' +
+    '<button type="button" class="icon-btn close-x" data-close aria-label="Fechar">×</button></div>' +
+    '<div class="modal-body"><div class="picker-toolbar"><div class="input-wrap"><span class="icon search"></span>' +
+    '<input id="title-search" class="input" type="search" placeholder="Buscar título…" autocomplete="off" data-autofocus /></div>' +
+    '<button type="button" class="btn small ghost" id="title-clear">Remover título</button></div>' +
+    '<div id="title-rarity" class="rarity-filters">' + RARITY_FILTERS.map(function (item) {
+      return '<button type="button" class="rarity-pill' + (item.key === 'all' ? ' active' : '') + '" data-title-rarity="' + item.key + '">' + item.label + '</button>';
+    }).join('') + '</div>' +
+    '<div id="title-picker" class="title-picker-list"></div></div></div>';
+  openModal(html, function (root, close) {
+    const grid = root.querySelector('#title-picker');
+    const search = root.querySelector('#title-search');
+    function draw() {
+      filter = norm(search.value);
+      const visible = list.filter(function (title) {
+        if (rarity !== 'all' && rarityKey(title.rarity) !== rarity) return false;
+        return !filter || contains(title.name, filter) || contains(title.rarity, filter);
+      });
+      grid.innerHTML = visible.length ? visible.map(function (title) {
+        const active = String(title.id) === String(S.titles.selected);
+        return '<button type="button" class="title-picker-item' + (active ? ' is-active' : '') + '" data-title-id="' + esc(String(title.id)) + '"' + (title.owned ? '' : ' disabled') + '>' +
+          '<span class="title-picker-copy"><b>' + esc(title.name) + '</b><small>' + (title.owned ? 'disponível' : 'não possuído') + '</small></span>' +
+          rarityTag(title.rarity) + (active ? '<span class="pill quiet">selecionado</span>' : '') + '</button>';
+      }).join('') : '<div class="picker-empty">Nenhum título encontrado.</div>';
+    }
+    search.addEventListener('input', draw);
+    root.querySelector('#title-rarity').addEventListener('click', function (event) {
+      const button = event.target.closest('[data-title-rarity]');
+      if (!button) return;
+      rarity = button.getAttribute('data-title-rarity');
+      $$('[data-title-rarity]', root).forEach(function (item) { item.classList.toggle('active', item.getAttribute('data-title-rarity') === rarity); });
+      draw();
+    });
+    root.querySelector('#title-clear').addEventListener('click', function () {
+      applyTitle('', root, close);
+    });
+    grid.addEventListener('click', function (event) {
+      const button = event.target.closest('[data-title-id]');
+      if (!button) return;
+      applyTitle(button.getAttribute('data-title-id'), root, close);
+    });
+    draw();
+  });
+}
+
+async function applyTitle(titleId, root, close) {
+  const buttons = root ? $$('button', root) : [];
+  buttons.forEach(function (button) { button.disabled = true; });
+  try {
+    const result = await call('live_set_challenge_title', { titleId: titleId });
+    S.titles = result && typeof result === 'object' ? result : S.titles;
+    if (S.titles && !Array.isArray(S.titles.titles)) S.titles.titles = [];
+    renderProfileTitles();
+    if (close) close(false);
+    toast(titleId ? 'Título aplicado no cliente.' : 'Título removido.', 'success');
+  } catch (error) {
+    buttons.forEach(function (button) { button.disabled = false; });
+    toast(errText(error), 'error');
+  }
 }
 
 function tokenById(id) {
@@ -1831,28 +2159,42 @@ function openTokenPicker(index) {
   const tokens = S.tokenCatalog || [];
   if (!tokens.length) { toast('Nenhum emblema disponível. Atualize o perfil com a LCU aberta.', 'error'); return; }
   let filter = '';
+  let rarity = 'all';
   const html = '<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
     '<div class="modal-head"><div><h2 id="modal-title">Emblema ' + (index + 1) + '</h2><p>O mesmo emblema pode ser usado em mais de um espaço.</p></div>' +
     '<button type="button" class="icon-btn close-x" data-close aria-label="Fechar">×</button></div>' +
     '<div class="modal-body"><div class="picker-toolbar"><div class="input-wrap"><span class="icon search"></span>' +
     '<input id="token-search" class="input" type="search" placeholder="Buscar emblema…" autocomplete="off" data-autofocus /></div>' +
     '<button type="button" class="btn small ghost" id="token-clear">Limpar espaço</button></div>' +
+    '<div id="token-rarity" class="rarity-filters">' + RARITY_FILTERS.map(function (item) {
+      return '<button type="button" class="rarity-pill' + (item.key === 'all' ? ' active' : '') + '" data-token-rarity="' + item.key + '">' + item.label + '</button>';
+    }).join('') + '</div>' +
     '<div id="token-picker" class="token-picker-grid"></div></div></div>';
   openModal(html, function (root, close) {
     const grid = root.querySelector('#token-picker');
     const search = root.querySelector('#token-search');
     function draw() {
       filter = norm(search.value);
-      const list = tokens.filter(function (t) { return !filter || contains(t.name, filter) || contains(t.level, filter); });
+      const list = tokens.filter(function (t) {
+        if (rarity !== 'all' && rarityFromLevel(t.level) !== rarity) return false;
+        return !filter || contains(t.name, filter) || contains(t.level, filter);
+      });
       grid.innerHTML = list.length ? list.map(function (t) {
         const tier = String(t.level || 'NONE').toUpperCase();
         const img = TIER_FILE[tier] ? 'assets/riot/tokens/' + TIER_FILE[tier] + '.png' : '';
         return '<button type="button" class="token-picker-item" data-token-id="' + t.id + '">' +
           (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : icon('trophy')) +
-          '<b>' + esc(t.name) + '</b><span>' + esc(tier === 'NONE' ? 'sem nível' : tier) + '</span></button>';
+          '<b>' + esc(t.name) + '</b><span class="token-picker-meta">' + esc(tier === 'NONE' ? 'sem nível' : tier) + rarityTag(rarityFromLevel(t.level)) + '</span></button>';
       }).join('') : '<div class="picker-empty">Nenhum emblema encontrado.</div>';
     }
     search.addEventListener('input', draw);
+    root.querySelector('#token-rarity').addEventListener('click', function (event) {
+      const button = event.target.closest('[data-token-rarity]');
+      if (!button) return;
+      rarity = button.getAttribute('data-token-rarity');
+      $$('[data-token-rarity]', root).forEach(function (item) { item.classList.toggle('active', item.getAttribute('data-token-rarity') === rarity); });
+      draw();
+    });
     grid.addEventListener('click', function (event) {
       const button = event.target.closest('[data-token-id]');
       if (!button) return;
@@ -2003,35 +2345,60 @@ async function loadFriends(notify) {
   } finally { S.friendsBusy = false; }
 }
 
+function visibleFriends() {
+  const q = norm(S.query);
+  return S.friends.filter(function (friend) {
+    return !q || contains(friend.name, q) || contains(friend.game_name, q) || contains(friend.note, q);
+  });
+}
+
+function syncFriendsSelection() {
+  const ids = new Set(S.friends.map(function (friend) { return friend.id; }));
+  S.friendsSelected.forEach(function (id) { if (!ids.has(id)) S.friendsSelected.delete(id); });
+  const selected = S.friendsSelected.size;
+  setText($('#friends-selected'), selected + ' ' + plural(selected, 'selecionado', 'selecionados'));
+  const button = $('#friends-remove-selected');
+  if (button) button.disabled = selected === 0;
+  const selectAll = $('#friends-select-all');
+  if (selectAll) {
+    const visible = visibleFriends();
+    selectAll.checked = visible.length > 0 && visible.every(function (friend) { return S.friendsSelected.has(friend.id); });
+    selectAll.indeterminate = selected > 0 && !selectAll.checked;
+  }
+}
+
 function renderFriends() {
   const host = $('#friends-list');
   if (!host) return;
   setText($('#friends-count'), String(S.friends.length));
   setText($('#nav-friends'), String(S.friends.length));
   if (!S.friends.length) {
+    S.friendsSelected.clear();
+    syncFriendsSelection();
     host.innerHTML = emptyHtml('users', S.friendsError ? 'Não foi possível ler os amigos' : 'Nenhum amigo carregado',
-      esc(S.friendsError || 'Abra o League e atualize a lista. Nada é enviado para fora deste computador.'),
-      '<button type="button" class="btn small" id="friends-empty-refresh">Atualizar</button>');
+      esc(S.friendsError || 'Abra o League e sincronize a lista. Nada é enviado para fora deste computador.'),
+      '<button type="button" class="btn small" id="friends-empty-refresh">Sincronizar</button>');
     const button = $('#friends-empty-refresh');
     if (button) button.addEventListener('click', function () { loadFriends(true); });
     return;
   }
-  const q = norm(S.query);
-  const list = S.friends.filter(function (friend) {
-    return !q || contains(friend.name, q) || contains(friend.game_name, q) || contains(friend.note, q);
-  });
+  const list = visibleFriends();
   if (!list.length) {
     host.innerHTML = emptyHtml('search', 'Nenhum amigo encontrado', 'Tente outro nome ou Riot ID.');
+    syncFriendsSelection();
     return;
   }
   host.innerHTML = list.map(function (friend) {
     const state = availabilityInfo(friend.availability);
-    return '<article class="friend-row" data-friend-row="' + esc(friend.id) + '">' +
+    const selected = S.friendsSelected.has(friend.id);
+    return '<article class="friend-row' + (selected ? ' is-selected' : '') + '" data-friend-row="' + esc(friend.id) + '">' +
+      '<input type="checkbox" class="friend-check" data-friend-select="' + esc(friend.id) + '" aria-label="Selecionar ' + esc(friend.name) + '"' + (selected ? ' checked' : '') + ' />' +
       '<div class="friend-avatar"><span class="friend-initials">' + esc(initials(friend.name)) + '</span><span class="friend-dot ' + state.cls + '"></span></div>' +
       '<div class="friend-copy"><b>' + esc(friend.name) + '</b><span>' + esc(friend.note || friend.game_name || state.label) + '</span></div>' +
       '<div class="friend-side"><span class="pill quiet">' + esc(state.label) + '</span>' +
       '<button type="button" class="icon-btn" data-friend-remove="' + esc(friend.id) + '" aria-label="Remover ' + esc(friend.name) + '">' + icon('trash') + '</button></div></article>';
   }).join('');
+  syncFriendsSelection();
 }
 
 async function removeFriend(id, name) {
@@ -2040,6 +2407,7 @@ async function removeFriend(id, name) {
   try {
     await call('live_remove_friend', { friendId: id });
     S.friends = S.friends.filter(function (friend) { return friend.id !== id; });
+    S.friendsSelected.delete(id);
     renderFriends();
     toast('Amigo removido.', 'success');
   } catch (error) { toast(errText(error), 'error'); }
@@ -2059,6 +2427,42 @@ async function removeAllFriends() {
   finally { setBusy(button, false); }
 }
 
+
+async function removeSelectedFriends() {
+  const ids = Array.from(S.friendsSelected);
+  if (!ids.length) return;
+  const ok = await confirmDialog('Remover selecionados', 'Remover ' + ids.length + ' ' + plural(ids.length, 'amigo', 'amigos') + ' da lista desta conta? A ação é aplicada pela LCU e não pode ser desfeita pelo KINDRED.', 'Remover selecionados', true);
+  if (!ok) return;
+  const button = $('#friends-remove-selected');
+  setBusy(button, true);
+  try {
+    const result = await call('live_remove_friends', { friendIds: ids });
+    const removed = Number(result && result.removed) || 0;
+    const failed = Array.isArray(result && result.failed) ? result.failed : [];
+    ids.forEach(function (id) { S.friendsSelected.delete(id); });
+    S.friends = S.friends.filter(function (friend) { return ids.indexOf(friend.id) < 0 || failed.indexOf(friend.id) >= 0; });
+    renderFriends();
+    if (failed.length) toast(removed + ' removidos; ' + failed.length + ' não puderam ser removidos.', 'warn');
+    else toast(removed + ' ' + plural(removed, 'amigo removido', 'amigos removidos') + '.', 'success');
+  } catch (error) { toast(errText(error), 'error'); }
+  finally { setBusy(button, false); syncFriendsSelection(); }
+}
+
+function toggleFriendSelection(id, checked) {
+  if (checked) S.friendsSelected.add(id);
+  else S.friendsSelected.delete(id);
+  const row = $('[data-friend-row="' + String(id).replace(/"/g, '\\"') + '"]');
+  if (row) row.classList.toggle('is-selected', checked);
+  syncFriendsSelection();
+}
+
+function toggleAllVisibleFriends(checked) {
+  visibleFriends().forEach(function (friend) {
+    if (checked) S.friendsSelected.add(friend.id);
+    else S.friendsSelected.delete(friend.id);
+  });
+  renderFriends();
+}
 
 /* ---------- automation ---------- */
 
@@ -2085,6 +2489,11 @@ function priorityExcluded(kind, state) {
   const excluded = new Set();
   (state.banned_ids || []).forEach(function (id) { excluded.add(Number(id)); });
   (state.ally_hover_ids || []).forEach(function (id) { excluded.add(Number(id)); });
+  // No pick, campeões já escolhidos pelo time inimigo também saem da lista.
+  // No ban eles continuam válidos: banir o hover inimigo é intencional.
+  if (kind === 'pick') {
+    (state.enemy_hover_ids || []).forEach(function (id) { excluded.add(Number(id)); });
+  }
   if (state.my_champion_id) excluded.add(Number(state.my_champion_id));
   return excluded;
 }
@@ -2257,7 +2666,12 @@ async function refreshAutoState(notify) {
     S.autoState = state;
     S.autoStateAt = Date.now();
     S.autoError = '';
-    if (!state.active) S.autoSessionPaused = false;
+    if (!state.active) {
+      S.autoSessionPaused = false;
+      // Cada champ select recomeça os IDs de ação; limpar a assinatura
+      // evita que o mesmo pick seja considerado já executado na partida seguinte.
+      S.autoActedSig = '';
+    }
     renderAutoLive(state);
   } catch (error) {
     S.autoError = errText(error);
@@ -2277,6 +2691,21 @@ async function executeAutoNow() {
   await actOnChampSelect(state, true);
 }
 
+async function performChampAction(actionId, championId, complete) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await call('live_champ_select_action', { actionId: actionId, championId: championId, complete: complete });
+      return;
+    } catch (error) {
+      lastError = error;
+      if (!complete || attempt === 1) throw error;
+      await new Promise(function (resolve) { window.setTimeout(resolve, 450); });
+    }
+  }
+  throw lastError;
+}
+
 async function actOnChampSelect(state, force) {
   if (!state || !state.active) return;
   if (S.autoSessionPaused && !force) return;
@@ -2285,12 +2714,14 @@ async function actOnChampSelect(state, force) {
   const banEnabled = force || S.auto.ban.enabled;
   if (banEnabled && state.my_ban_action_id) {
     const banId = choosePriority('ban', role, state);
-    const sig = 'ban:' + state.my_ban_action_id + ':' + banId;
+    const sig = 'ban:' + (state.game_id || 0) + ':' + state.my_ban_action_id + ':' + banId;
     if (banId && sig !== S.autoActedSig) {
-      S.autoActedSig = sig;
       try {
-        await call('live_champ_select_action', { actionId: state.my_ban_action_id, championId: banId, complete: true });
-        logAuto('Ban: ' + championName(banId));
+        await performChampAction(state.my_ban_action_id, banId, true);
+        S.autoActedSig = sig;
+        S.autoError = '';
+        setText($('#auto-error'), '');
+        logAuto('Ban confirmado: ' + championName(banId));
         toast('Ban aplicado: ' + championName(banId), 'success');
       } catch (error) {
         S.autoActedSig = '';
@@ -2303,13 +2734,15 @@ async function actOnChampSelect(state, force) {
   if (pickEnabled && state.my_pick_action_id) {
     const pickId = choosePriority('pick', role, state);
     const complete = S.auto.pick.mode === 'lock' || force;
-    const sig = 'pick:' + state.my_pick_action_id + ':' + pickId + ':' + complete;
+    const sig = 'pick:' + (state.game_id || 0) + ':' + state.my_pick_action_id + ':' + pickId + ':' + complete;
     if (pickId && sig !== S.autoActedSig) {
-      S.autoActedSig = sig;
       try {
-        await call('live_champ_select_action', { actionId: state.my_pick_action_id, championId: pickId, complete: complete });
-        logAuto((complete ? 'Pick confirmado: ' : 'Hover: ') + championName(pickId));
-        toast((complete ? 'Pick confirmado: ' : 'Hover: ') + championName(pickId), 'success');
+        await performChampAction(state.my_pick_action_id, pickId, complete);
+        S.autoActedSig = sig;
+        S.autoError = '';
+        setText($('#auto-error'), '');
+        logAuto((complete ? 'Pick confirmado: ' : 'Pré-selecionado: ') + championName(pickId));
+        toast((complete ? 'Pick confirmado: ' : 'Pré-selecionado: ') + championName(pickId), 'success');
       } catch (error) {
         S.autoActedSig = '';
         S.autoError = errText(error);
@@ -2333,7 +2766,12 @@ async function autoTick() {
     S.autoState = state;
     S.autoStateAt = Date.now();
     S.autoError = '';
-    if (!state.active) S.autoSessionPaused = false;
+    if (!state.active) {
+      S.autoSessionPaused = false;
+      // Cada champ select recomeça os IDs de ação; limpar a assinatura
+      // evita que o mesmo pick seja considerado já executado na partida seguinte.
+      S.autoActedSig = '';
+    }
     renderAutoLive(state);
     if (state.active && !S.autoSessionPaused) await actOnChampSelect(state, false);
   } catch (error) {
@@ -2531,33 +2969,6 @@ async function acceptReady(automatic) {
   }
 }
 
-async function applyToolStatus(event) {
-  event.preventDefault();
-  const message = $('#tool-status') ? $('#tool-status').value.trim() : '';
-  const availability = $('#tool-presence') ? $('#tool-presence').value : '';
-  const button = event.target.querySelector('button[type="submit"]');
-  if (!message && !availability) { toast('Escreva uma mensagem ou escolha disponibilidade.', 'error'); return; }
-  setBusy(button, true);
-  try {
-    if (message) await call('live_set_status', { message: message });
-    if (availability) await call('live_set_presence', { availability: availability });
-    toast('Status aplicado no cliente.', 'success');
-  } catch (error) { toast(errText(error), 'error'); }
-  finally { setBusy(button, false); }
-}
-
-async function applyPresence() {
-  const availability = $('#tool-presence') ? $('#tool-presence').value : '';
-  if (!availability) { toast('Escolha uma disponibilidade.', 'error'); return; }
-  const button = $('#tool-presence-apply');
-  setBusy(button, true);
-  try {
-    await call('live_set_presence', { availability: availability });
-    toast('Presença atualizada.', 'success');
-  } catch (error) { toast(errText(error), 'error'); }
-  finally { setBusy(button, false); }
-}
-
 async function launch(target) {
   try {
     await call(target === 'riot' ? 'launch_riot' : 'launch_league');
@@ -2644,6 +3055,127 @@ async function saveSettings(event) {
     setText($('#settings-status'), errText(error));
     toast(errText(error), 'error');
   } finally { setBusy(button, false); }
+}
+
+/* ---------- about and updates ---------- */
+
+function installedVersion() {
+  return (S.status && S.status.version) || APP_VERSION;
+}
+
+function renderAbout() {
+  setText($('#about-version'), 'v' + installedVersion());
+  renderUpdate();
+}
+
+function ensureAbout() {
+  renderAbout();
+  if (!S.update && !S.updateBusy) checkUpdate(false);
+}
+
+function plainReleaseNotes(text) {
+  return String(text || '')
+    .replace(/\r/g, '')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-*]\s+/gm, '• ')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1 ($2)')
+    .trim();
+}
+
+function renderUpdate() {
+  const pill = $('#update-pill');
+  const copy = $('#update-copy');
+  const notes = $('#update-notes');
+  const download = $('#update-download');
+  const release = $('#update-release');
+  const info = S.update;
+  if (!pill || !copy) return;
+  if (S.updateBusy) {
+    pill.className = 'pill quiet';
+    pill.textContent = 'verificando';
+    copy.textContent = 'Consultando a release mais recente no GitHub…';
+    if (notes) { notes.classList.add('hidden'); notes.textContent = ''; }
+    if (download) download.classList.add('hidden');
+    if (release) release.classList.add('hidden');
+    return;
+  }
+  if (!info) {
+    pill.className = 'pill quiet';
+    pill.textContent = 'não verificada';
+    copy.textContent = 'Compare a versão instalada com a release mais recente publicada no GitHub.';
+    if (notes) { notes.classList.add('hidden'); notes.textContent = ''; }
+    if (download) download.classList.add('hidden');
+    if (release) release.classList.add('hidden');
+    return;
+  }
+  if (info.error) {
+    pill.className = 'pill warn';
+    pill.textContent = 'sem conexão';
+    copy.textContent = 'Não foi possível verificar agora: ' + info.error;
+    if (notes) { notes.classList.add('hidden'); notes.textContent = ''; }
+    if (download) download.classList.add('hidden');
+    if (release) release.classList.add('hidden');
+    return;
+  }
+  if (info.available) {
+    pill.className = 'pill';
+    pill.textContent = 'atualização disponível';
+    copy.textContent = 'A versão ' + (info.latest_version || '?') + ' está disponível. Você está na ' + (info.current_version || installedVersion()) + '.';
+    if (download) {
+      download.classList.toggle('hidden', !info.download_url);
+      download.setAttribute('data-update-url', info.download_url || '');
+    }
+    if (release) {
+      release.classList.remove('hidden');
+      release.setAttribute('data-update-url', info.release_url || '');
+    }
+  } else {
+    const latest = info.latest_version || info.current_version || installedVersion();
+    const current = info.current_version || installedVersion();
+    pill.className = 'pill quiet';
+    pill.textContent = latest === current ? 'em dia' : 'release anterior';
+    copy.textContent = latest === current
+      ? 'Você está na versão mais recente (' + current + ').'
+      : 'Nenhuma versão mais nova publicada. A release mais recente é ' + latest + '.';
+    if (download) download.classList.add('hidden');
+    if (release) { release.classList.add('hidden'); release.setAttribute('data-update-url', ''); }
+  }
+  if (notes) {
+    const text = plainReleaseNotes(info.notes);
+    notes.textContent = text.length > 900 ? text.slice(0, 900) + '…' : text;
+    notes.classList.toggle('hidden', !text);
+  }
+}
+
+async function checkUpdate(notify) {
+  if (S.updateBusy) return;
+  S.updateBusy = true;
+  renderUpdate();
+  const button = $('#update-check');
+  setBusy(button, true);
+  try {
+    const info = await call('check_update');
+    S.update = info && typeof info === 'object' ? info : { available: false, current_version: installedVersion(), latest_version: installedVersion(), notes: '' };
+  } catch (error) {
+    S.update = { error: errText(error), available: false, current_version: installedVersion(), latest_version: '' };
+    if (notify) toast('Não foi possível verificar atualizações: ' + errText(error), 'error');
+  } finally {
+    S.updateBusy = false;
+    setBusy(button, false);
+    renderUpdate();
+  }
+}
+
+async function openExternal(url) {
+  const clean = String(url || '').trim();
+  if (!/^https:\/\//i.test(clean)) { toast('Link inválido.', 'error'); return; }
+  try {
+    await call('open_external', { url: clean });
+  } catch (error) { toast(errText(error), 'error'); }
 }
 
 function openMasterModal(remove) {
@@ -2851,9 +3383,17 @@ function bindStatic() {
     if (event.key === 'Escape') closeDropdown();
   });
 
+  document.addEventListener('change', function (event) {
+    const checkbox = event.target && event.target.closest ? event.target.closest('[data-friend-select]') : null;
+    if (checkbox) toggleFriendSelection(checkbox.getAttribute('data-friend-select'), checkbox.checked);
+  });
+
   document.addEventListener('click', function (event) {
     const target = event.target;
     if (!target || !target.closest) return;
+
+    const openUrl = target.closest('[data-open-url]');
+    if (openUrl) { openExternal(openUrl.getAttribute('data-open-url')); return; }
 
     const viewButton = target.closest('[data-view]');
     if (viewButton) {
@@ -2932,7 +3472,7 @@ function bindStatic() {
   on($('#champ-refresh'), 'click', function () { loadChampions(true); });
   on($('#matches-refresh'), 'click', function () { loadMatches(true); });
 
-  on($('#profile-refresh'), 'click', function () { loadProfile(); });
+  on($('#profile-refresh'), 'click', function () { loadProfile(); loadTitles(true); });
   on($('#pick-icon'), 'click', pickProfileIcon);
   on($('#pick-background'), 'click', pickProfileBackground);
   on($('#pick-banner'), 'click', pickProfileBanner);
@@ -2941,8 +3481,35 @@ function bindStatic() {
   on($('#token-level-apply'), 'click', function () { applyChallengeLevel(this); });
   on($('#profile-status-form'), 'submit', applyProfileStatus);
 
+  $$('[data-rank-mode]').forEach(function (button) {
+    on(button, 'click', function () {
+      S.rankMode = button.getAttribute('data-rank-mode');
+      $$('[data-rank-mode]').forEach(function (item) {
+        const active = item === button;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      const duration = $('#rank-custom-duration-field');
+      if (duration) duration.classList.toggle('hidden', S.rankMode !== 'timed');
+    });
+  });
+  ['#rank-custom-tier-input', '#rank-custom-division-input', '#rank-custom-lp-input'].forEach(function (selector) {
+    on($(selector), 'input', renderRankPreview);
+    on($(selector), 'change', renderRankPreview);
+  });
+  on($('#rank-custom-apply'), 'click', function () { applyRankVisual(this); });
+  on($('#rank-custom-restore'), 'click', restoreRankVisual);
+  on($('#profile-title-pick'), 'click', openTitlePicker);
+
   on($('#friends-refresh'), 'click', function () { loadFriends(true); });
   on($('#friends-remove-all'), 'click', removeAllFriends);
+  on($('#friends-clear'), 'click', function () { S.friendsSelected.clear(); renderFriends(); });
+  on($('#friends-remove-selected'), 'click', removeSelectedFriends);
+  on($('#friends-select-all'), 'change', function () { toggleAllVisibleFriends(this.checked); });
+
+  on($('#update-check'), 'click', function () { checkUpdate(true); });
+  on($('#update-download'), 'click', function () { openExternal(this.getAttribute('data-update-url')); });
+  on($('#update-release'), 'click', function () { openExternal(this.getAttribute('data-update-url')); });
 
   on($('#auto-master'), 'change', function () {
     S.auto.master = this.checked;
@@ -3001,8 +3568,6 @@ function bindStatic() {
 
   on($('#tool-refresh'), 'click', function () { refreshTools(true); });
   on($('#tool-accept'), 'click', function () { acceptReady(false); });
-  on($('#tool-status-form'), 'submit', applyToolStatus);
-  on($('#tool-presence-apply'), 'click', applyPresence);
   on($('#launch-riot'), 'click', function () { launch('riot'); });
   on($('#launch-league'), 'click', function () { launch('league'); });
   on($('#logout-riot'), 'click', logoutRiot);
@@ -3031,6 +3596,7 @@ function bindStatic() {
 function init() {
   bindStatic();
   updateLockChoice();
+  window.setInterval(expireRankVisual, 30000);
   boot();
 }
 

@@ -2,6 +2,54 @@
 
 Todas as mudanças relevantes deste projeto são registradas aqui. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.3.0] — 2026-12-01
+
+Versão de acabamento: perfil mais pessoal, navegação reorganizada e automação de pick/ban que confirma a escolha de verdade.
+
+### Adicionado
+
+#### Perfil e personalização
+
+- **Sobre** com autor, links para YouTube, X e GitHub, além da versão instalada.
+- Verificação de atualizações pelo GitHub Releases, com notas da versão, link para o download e tratamento de falha de rede sem derrubar o app.
+- Visual de elo/PDL editável no Perfil, com prévia e três modos: **até fechar o app**, **por tempo determinado** ou **permanente**. O rank real continua visível e não é alterado.
+- Seleção de **título de desafio** da conta LoL, com busca, filtro por raridade e opção de remover o título.
+- Filtros de raridade (Comum, Raro, Épico, Lendário) na listagem de emblemas e de títulos, combináveis com a busca.
+
+#### Contas, amigos e organização
+
+- Cada conta da lista e do detalhe mostra o **próprio ícone de invocador e Riot ID**, em vez de repetir os dados da conta ativa.
+- Amigos com caixas de seleção, **Selecionar todos**, **Limpar** e remoção em lote com confirmação.
+- Área **Utilitários** com **Perfil**, **Automação** e **Ferramentas** na ordem vertical; presença e disponibilidade passaram para Perfil.
+
+#### Automação
+
+- Pick automático agora faz **PATCH do campeão e POST de confirmação** na ação da LCU, em vez de apenas destacar o campeão.
+- **Pick + confirmar** é o modo padrão; **Só pré-selecionar** continua disponível.
+- Assinatura de ação inclui o `gameId` e é limpa ao sair da seleção, evitando que uma ação antiga bloqueie a próxima.
+- Campeões inimigos já escolhidos são excluídos da prioridade de pick.
+
+### Corrigido
+
+- O título atual é preservado ao trocar emblemas: a preferência usa o `contentId` do título, não o `itemId` do inventário.
+- O botão **Remover título** não é mais recusado pelo backend.
+- Contas com Riot ID vindo da LCU deixam de exibir `[object Object]` no detalhe.
+- Quando a release publicada é anterior à versão instalada, o selo mostra **release anterior** em vez de **em dia**.
+
+### Verificado
+
+- `cargo test --workspace`: **68 testes unitários + 1 teste de integração**, 0 falhas. Inclui PATCH/confirmação de champ select, recusa de ação de outro jogador, idempotência, raridade de título e preferências de desafio.
+- `cargo test --manifest-path src-tauri/Cargo.toml`: **1 teste** da comparação de versões do atualizador, 0 falhas.
+- `cargo check --manifest-path src-tauri/Cargo.toml` e `node --check ui/app.js`: passam.
+- Interface revisada com backend simulado: Sobre, contas com ícones próprios, amigos em lote, filtros de raridade, título, visual de elo e automação.
+
+### Limitações
+
+- A confirmação de pick/ban foi validada por testes de contrato e backend simulado, não dentro de uma seleção de campeões real nesta máquina.
+- A checagem de atualização exige internet; sem rede, o app mostra o erro e continua funcionando.
+- O download e a página da release abrem no navegador padrão; o KINDRED não se auto-atualiza.
+
+[0.3.0]: https://github.com/michaelrobertt/kindred/releases/tag/v0.3.0
 ## [0.2.0] — 2026-11-30
 
 Primeira versão com a identidade **KINDRED**: dashboard compacto inspirado em ferramentas de companion, contas por usuário Riot, automação de pick/ban e emblemas de desafio.

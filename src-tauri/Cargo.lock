@@ -3593,7 +3593,7 @@ dependencies = [
 
 [[package]]
 name = "riftvault"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arboard",
  "argon2",
@@ -3623,10 +3623,11 @@ dependencies = [
 
 [[package]]
 name = "riftvault-desktop"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arboard",
  "chrono",
+ "reqwest 0.12.28",
  "rfd",
  "riftvault",
  "serde",

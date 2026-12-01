@@ -1,12 +1,12 @@
-# Privacidade — KINDRED 0.2.0
+# Privacidade — KINDRED 0.3.0
 
-> **Status:** política da versão **0.2.0** (2026-11-30). O KINDRED é local-first: **sem conta de nuvem, sem telemetria, sem anúncios e sem update checker**.
+> **Status:** política da versão **0.3.0** (2026-12-01). O KINDRED é local-first: **sem conta de nuvem, sem telemetria e sem anúncios**. A única consulta externa é a checagem de atualizações no GitHub, feita quando você abre **Sobre** ou clica em **Verificar agora**.
 
 ## 1. Resumo
 
 - **Zero telemetria.** Nenhum evento, métrica, identificador de instalação, crash dump remoto ou analytics.
 - **Sem nuvem.** Os dados locais não são sincronizados entre máquinas; não há conta de usuário do KINDRED.
-- **Rede apenas local.** O app fala com a LCU do Riot Client/League em `127.0.0.1`, na porta lida do lockfile. Não há chamada para a internet no código do app.
+- **Rede local por padrão.** O app fala com a LCU do Riot Client/League em `127.0.0.1`, na porta lida do lockfile. A única exceção é a checagem de atualizações no GitHub, sob demanda.
 - **Ações explícitas.** Importar, exportar, abrir o Riot/League, iniciar login e copiar uma senha são atos do usuário. O clipboard no login é opt-in.
 - **Assets locais.** Ícones, skins, banners e splashes vêm da LCU local; nenhuma imagem é baixada de CDN.
 
@@ -37,12 +37,13 @@ O app **não** lê `RiotGamesPrivateSettings.yaml`, logs do League, cookies `tdi
 | `https://127.0.0.1:<porta>` (LCU do Riot) | Login RSO experimental/leitura de sessão | `username`, `password`, `platformId` somente se o backend RSO for usado; Basic local |
 | `https://127.0.0.1:<porta>` (LCU do League) | Sync, perfil, maestria, partidas, ferramentas | GET/PUT/POST locais e Basic do lockfile |
 | Janela do Riot Client (UIA/`SendInput`, não é rede) | Login por UI | Usuário/senha digitados no formulário local; nenhum socket do KINDRED |
-| Internet | **Nunca pelo KINDRED** | Nada |
+| `https://api.github.com/repos/michaelrobertt/kindred/releases/latest` | Ao abrir **Sobre** ou clicar em **Verificar agora** | Nenhum dado da conta; o GitHub vê o IP da conexão e o User-Agent `KINDRED/<versão>` |
+| `https://github.com/...` | Ao clicar em **Baixar atualização** ou **Abrir release** | O link é aberto no navegador padrão; o download não é feito pelo KINDRED |
 
-- Não há CDN, fonte remota, analytics, crash reporter, update checker ou anúncio.
+- Não há CDN, fonte remota, analytics, crash reporter, auto-update silencioso ou anúncio. A checagem de versão é uma leitura pública da API de releases do GitHub e não envia credenciais, Riot ID, PUUID ou dados do perfil.
 - O certificado self-signed da LCU é aceito no cliente dedicado; ver [SECURITY.md](SECURITY.md).
 - No login por UI, o Riot Client faz a conexão externa; o KINDRED apenas digita na janela local.
-- A afirmação de “rede apenas local” vem da leitura do código, não de captura de tráfego independente.
+- A afirmação de “rede local por padrão” vem da leitura do código, não de captura de tráfego independente.
 
 ## 4. Telemetria e rastreamento
 

@@ -37,6 +37,7 @@ pub struct ChampSelectSummary {
 pub struct ChampSelectState {
     pub active: bool,
     pub phase: String,
+    pub game_id: i64,
     pub local_cell_id: i64,
     pub my_role: String,
     pub my_champion_id: i64,
@@ -49,6 +50,7 @@ pub struct ChampSelectState {
     pub pickable_ids: Vec<i64>,
     pub banned_ids: Vec<i64>,
     pub ally_hover_ids: Vec<i64>,
+    pub enemy_hover_ids: Vec<i64>,
     pub timer_ms: i64,
 }
 
@@ -76,6 +78,21 @@ pub struct ChallengeTokens {
     /// Sempre 3 posições; 0 significa slot vazio. Duplicatas são permitidas.
     pub slots: Vec<u64>,
     pub tokens: Vec<ChallengeToken>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChallengeTitle {
+    pub id: String,
+    pub name: String,
+    /// common | rare | epic | legendary
+    pub rarity: String,
+    pub owned: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChallengeTitles {
+    pub selected: String,
+    pub titles: Vec<ChallengeTitle>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -391,12 +408,15 @@ const MAX_FRIEND_REMOVALS: usize = 1000;
 const CHALLENGES_CATALOG_PATH: &str = "/lol-challenges/v1/challenges/local-player";
 const CHALLENGES_SUMMARY_PATH: &str = "/lol-challenges/v1/summary-player-data/local-player";
 const CHALLENGES_UPDATE_PATH: &str = "/lol-challenges/v1/update-player-preferences";
+const TITLES_ALL_PATH: &str = "/lol-challenges/v2/titles/all";
+const TITLES_LOCAL_PATH: &str = "/lol-challenges/v2/titles/local-player";
 
 impl ChampSelectState {
     fn idle() -> Self {
         Self {
             active: false,
             phase: "Idle".to_owned(),
+            game_id: 0,
             local_cell_id: -1,
             my_role: String::new(),
             my_champion_id: 0,
@@ -409,6 +429,7 @@ impl ChampSelectState {
             pickable_ids: Vec::new(),
             banned_ids: Vec::new(),
             ally_hover_ids: Vec::new(),
+            enemy_hover_ids: Vec::new(),
             timer_ms: 0,
         }
     }
@@ -450,38 +471,65 @@ fn champ_select_action_from_client(
     if champion_id <= 0 || champion_id > 60_000 {
         return Err(Error::Invalid("campeão inválido"));
     }
-    let Some(session) = client.get_optional_with_timeout::<Value>(
-        "/lol-champ-select/v1/session",
-        Duration::from_secs(2),
-    )?
-    else {
-        return Err(Error::Lcu("champ select não está ativo"));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let local_cell = loop {
+        let Some(session) = client.get_optional_with_timeout::<Value>(
+            "/lol-champ-select/v1/session",
+            Duration::from_secs(2),
+        )?
+        else {
+            return Err(Error::Lcu("champ select não está ativo"));
+        };
+        let local_cell = session
+            .get("localPlayerCellId")
+            .and_then(value_i64)
+            .unwrap_or(-1);
+        if local_cell < 0 {
+            return Err(Error::Lcu("jogador local fora do champ select"));
+        }
+        let Some(action) = find_action(&session, action_id) else {
+            return Err(Error::Lcu("ação não encontrada no champ select"));
+        };
+        // Nunca confirmar a ação de outro jogador: a LCU aceitaria o POST.
+        if action.get("actorCellId").and_then(value_i64) != Some(local_cell) {
+            return Err(Error::Lcu("ação pertence a outro jogador"));
+        }
+        let kind = action.get("type").and_then(Value::as_str).unwrap_or("");
+        if kind != "pick" && kind != "ban" {
+            return Err(Error::Lcu("ação não é pick nem ban"));
+        }
+        if action
+            .get("completed")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        {
+            // Confirmar de novo uma ação já concluída é idempotente. Se o
+            // campeão for outro, a ação mudou e não podemos fingir sucesso.
+            if complete {
+                let chosen = action.get("championId").and_then(value_i64).unwrap_or(0);
+                if chosen > 0 && chosen != champion_id {
+                    return Err(Error::Lcu("ação já concluída com outro campeão"));
+                }
+                return Ok(());
+            }
+            return Err(Error::Lcu("ação já concluída"));
+        }
+        let in_progress = action
+            .get("isInProgress")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        // Preparar o hover cedo é seguro, mas a LCU recusa o POST de
+        // confirmação antes de a ação virar a vez do jogador. Esperar aqui
+        // evita o sintoma "só seleciona e nunca confirma".
+        if !complete || in_progress {
+            break local_cell;
+        }
+        if Instant::now() >= deadline {
+            return Err(Error::Lcu("aguardando sua vez no champ select"));
+        }
+        std::thread::sleep(Duration::from_millis(150));
     };
-    let local_cell = session
-        .get("localPlayerCellId")
-        .and_then(value_i64)
-        .unwrap_or(-1);
-    if local_cell < 0 {
-        return Err(Error::Lcu("jogador local fora do champ select"));
-    }
-    let Some(action) = find_action(&session, action_id) else {
-        return Err(Error::Lcu("ação não encontrada no champ select"));
-    };
-    // Nunca confirmar a ação de outro jogador: a LCU aceitaria o POST.
-    if action.get("actorCellId").and_then(value_i64) != Some(local_cell) {
-        return Err(Error::Lcu("ação pertence a outro jogador"));
-    }
-    let kind = action.get("type").and_then(Value::as_str).unwrap_or("");
-    if kind != "pick" && kind != "ban" {
-        return Err(Error::Lcu("ação não é pick nem ban"));
-    }
-    if action
-        .get("completed")
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
-    {
-        return Err(Error::Lcu("ação já concluída"));
-    }
+    let _ = local_cell;
     let (status, _) = client.request_value(
         Method::PATCH,
         &format!("/lol-champ-select/v1/session/actions/{action_id}"),
@@ -490,17 +538,52 @@ fn champ_select_action_from_client(
     if !status.is_success() {
         return Err(Error::LcuHttp(format!("selecionar campeão: HTTP {status}")));
     }
-    if complete {
+    if !complete {
+        return Ok(());
+    }
+    // Dá à LCU um instante para propagar o campeão antes de concluir. Em
+    // seguida tenta o POST e confirma pelo estado real da sessão; alguns
+    // clientes devolvem erro no POST mesmo tendo concluído a ação.
+    std::thread::sleep(Duration::from_millis(120));
+    let mut last_status = None;
+    for attempt in 0..3 {
         let (status, _) = client.request_value(
             Method::POST,
             &format!("/lol-champ-select/v1/session/actions/{action_id}/complete"),
             None,
         )?;
-        if !status.is_success() {
-            return Err(Error::LcuHttp(format!("confirmar ação: HTTP {status}")));
+        last_status = Some(status);
+        if status.is_success() {
+            break;
+        }
+        if attempt < 2 {
+            std::thread::sleep(Duration::from_millis(220));
         }
     }
-    Ok(())
+    // A sessão pode demorar alguns milissegundos para refletir o POST. Não
+    // declare falha só porque a primeira leitura veio antes da propagação.
+    for attempt in 0..6 {
+        if action_completed(client, action_id) {
+            return Ok(());
+        }
+        if attempt < 5 {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+    match last_status {
+        Some(status) => Err(Error::LcuHttp(format!("confirmar ação: HTTP {status}"))),
+        None => Err(Error::Lcu("não foi possível confirmar a ação")),
+    }
+}
+
+fn action_completed(client: &LcuClient, action_id: i64) -> bool {
+    client
+        .get_optional_with_timeout::<Value>("/lol-champ-select/v1/session", Duration::from_secs(2))
+        .ok()
+        .flatten()
+        .and_then(|session| find_action(&session, action_id).cloned())
+        .and_then(|action| action.get("completed").and_then(Value::as_bool))
+        .unwrap_or(false)
 }
 
 pub fn dodge_champ_select() -> Result<()> {
@@ -681,6 +764,37 @@ pub fn remove_all_friends() -> Result<u32> {
     Ok(removed)
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct FriendRemoval {
+    pub removed: u32,
+    pub failed: Vec<String>,
+}
+
+pub fn remove_friends(ids: Vec<String>) -> Result<FriendRemoval> {
+    let client = open_client()?;
+    let mut seen = HashSet::new();
+    let mut removed = 0u32;
+    let mut failed = Vec::new();
+    for raw in ids.into_iter().take(MAX_FRIEND_REMOVALS) {
+        let id = match validate_friend_id(&raw) {
+            Ok(id) => id.to_owned(),
+            Err(_) => {
+                failed.push(raw);
+                continue;
+            }
+        };
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        match remove_friend_from_client(&client, &id) {
+            Ok(()) => removed = removed.saturating_add(1),
+            Err(_) => failed.push(id),
+        }
+        std::thread::sleep(REMOVE_ALL_DELAY);
+    }
+    Ok(FriendRemoval { removed, failed })
+}
+
 pub fn challenge_tokens() -> Result<ChallengeTokens> {
     let client = open_client()?;
     challenge_tokens_from_client(&client)
@@ -814,6 +928,313 @@ fn owned_challenge_level(level: &str) -> bool {
     !level.is_empty() && !level.eq_ignore_ascii_case("NONE")
 }
 
+fn challenge_titles_from_client(client: &LcuClient) -> Result<ChallengeTitles> {
+    let all = client.get_with_timeout::<Value>(TITLES_ALL_PATH, Duration::from_secs(4))?;
+    let owned = client
+        .get_optional_with_timeout::<Value>(TITLES_LOCAL_PATH, Duration::from_secs(4))
+        .ok()
+        .flatten();
+    let summary = client
+        .get_optional_with_timeout::<Value>(CHALLENGES_SUMMARY_PATH, Duration::from_secs(3))
+        .ok()
+        .flatten();
+    let chat = client
+        .get_optional_with_timeout::<Value>("/lol-chat/v1/me", Duration::from_secs(3))
+        .ok()
+        .flatten();
+    Ok(build_challenge_titles(
+        &all,
+        owned.as_ref(),
+        summary.as_ref(),
+        chat.as_ref(),
+    ))
+}
+
+pub fn challenge_titles() -> Result<ChallengeTitles> {
+    let client = open_client()?;
+    challenge_titles_from_client(&client)
+}
+
+fn build_challenge_titles(
+    all: &Value,
+    owned: Option<&Value>,
+    summary: Option<&Value>,
+    chat: Option<&Value>,
+) -> ChallengeTitles {
+    let owned_ids = owned.map(owned_title_ids);
+    let mut entries: HashMap<String, &Value> = HashMap::new();
+    for (key, entry) in title_entries(all) {
+        let id = title_id(key.as_deref(), entry);
+        if !id.is_empty() {
+            entries.entry(id).or_insert(entry);
+        }
+    }
+    if let Some(local) = owned {
+        for (key, entry) in title_entries(local) {
+            let id = title_id(key.as_deref(), entry);
+            if !id.is_empty() {
+                entries.entry(id).or_insert(entry);
+            }
+        }
+    }
+    let selected = selected_title(summary, chat);
+    let mut titles: Vec<ChallengeTitle> = entries
+        .into_iter()
+        .map(|(id, entry)| ChallengeTitle {
+            name: title_name(entry, &id),
+            rarity: title_rarity(entry),
+            owned: owned_ids
+                .as_ref()
+                .map(|ids| ids.contains(&id))
+                .unwrap_or(true),
+            id,
+        })
+        .collect();
+    titles.sort_by(|a, b| {
+        b.owned
+            .cmp(&a.owned)
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    ChallengeTitles { selected, titles }
+}
+
+fn title_entries(value: &Value) -> Vec<(Option<String>, &Value)> {
+    let mut out = Vec::new();
+    match value {
+        Value::Array(list) => {
+            for entry in list {
+                out.push((None, entry));
+            }
+        }
+        Value::Object(map) => {
+            if let Some(list) = map.get("titles").and_then(Value::as_array) {
+                for entry in list {
+                    out.push((None, entry));
+                }
+            } else if map.values().any(Value::is_object) {
+                for (key, entry) in map {
+                    out.push((Some(key.clone()), entry));
+                }
+            } else {
+                out.push((None, value));
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+fn title_id(key: Option<&str>, value: &Value) -> String {
+    match value {
+        Value::String(text) if !text.trim().is_empty() => return text.trim().to_owned(),
+        Value::Number(number) => return number.to_string(),
+        _ => {}
+    }
+    for field in ["contentId", "id", "titleId", "itemId"] {
+        match value.get(field) {
+            Some(Value::String(text)) if !text.trim().is_empty() => return text.trim().to_owned(),
+            Some(Value::Number(number)) => return number.to_string(),
+            _ => {}
+        }
+    }
+    key.unwrap_or("").trim().to_owned()
+}
+
+fn title_name(value: &Value, id: &str) -> String {
+    for field in ["name", "localizedName", "title"] {
+        if let Some(name) = value.get(field).and_then(Value::as_str) {
+            if !name.trim().is_empty() {
+                return name.trim().to_owned();
+            }
+        }
+    }
+    if let Some(name) = value
+        .get("challengeTitleData")
+        .and_then(|data| data.get("name"))
+        .and_then(Value::as_str)
+    {
+        if !name.trim().is_empty() {
+            return name.trim().to_owned();
+        }
+    }
+    format!("Título {id}")
+}
+
+fn title_rarity(value: &Value) -> String {
+    let mut raw = String::new();
+    for field in ["rarity", "titleRarity", "quality", "tier", "level"] {
+        if let Some(text) = value.get(field).and_then(Value::as_str) {
+            if !text.trim().is_empty() {
+                raw = text.trim().to_owned();
+                break;
+            }
+        }
+    }
+    if raw.is_empty() {
+        if let Some(text) = value
+            .get("challengeTitleData")
+            .and_then(|data| data.get("level").or_else(|| data.get("rarity")))
+            .and_then(Value::as_str)
+        {
+            raw = text.trim().to_owned();
+        }
+    }
+    if raw.is_empty() {
+        // A LCU não expõe raridade nativa em todos os clientes. O tipo de
+        // aquisição é o fallback estável: evento > maestria > desafio > base.
+        let acquisition = ["titleAcquisitionType", "acquisitionType"]
+            .iter()
+            .find_map(|field| value.get(*field).and_then(Value::as_str))
+            .or_else(|| {
+                value
+                    .get("challengeTitleData")
+                    .and_then(|data| data.get("titleAcquisitionType"))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or("")
+            .trim()
+            .to_ascii_uppercase();
+        return match acquisition.as_str() {
+            "EVENT" => "legendary",
+            "CHAMPION_MASTERY" => "epic",
+            "CHALLENGE" => "rare",
+            _ => "common",
+        }
+        .to_owned();
+    }
+    match raw.to_ascii_uppercase().as_str() {
+        "LEGENDARY" | "LENDARIO" | "LENDÁRIO" | "MYTHIC" | "MITICO" | "MÍTICO" | "MASTER"
+        | "GRANDMASTER" | "CHALLENGER" => "legendary",
+        "EPIC" | "EPICO" | "ÉPICO" | "PLATINUM" | "EMERALD" | "DIAMOND" => "epic",
+        "RARE" | "RARO" | "SILVER" | "GOLD" => "rare",
+        _ => "common",
+    }
+    .to_owned()
+}
+
+fn owned_title_ids(value: &Value) -> HashSet<String> {
+    let mut ids = HashSet::new();
+    match value {
+        Value::Array(list) => {
+            for entry in list {
+                collect_title_id(entry, &mut ids);
+            }
+        }
+        Value::Object(map) => {
+            if let Some(list) = map.get("titles").and_then(Value::as_array) {
+                for entry in list {
+                    collect_title_id(entry, &mut ids);
+                }
+            } else if map.values().any(Value::is_object) {
+                for (key, entry) in map {
+                    collect_title_id(entry, &mut ids);
+                    if !key.trim().is_empty() {
+                        ids.insert(key.trim().to_owned());
+                    }
+                }
+            } else {
+                collect_title_id(value, &mut ids);
+            }
+        }
+        _ => collect_title_id(value, &mut ids),
+    }
+    ids
+}
+
+fn collect_title_id(value: &Value, ids: &mut HashSet<String>) {
+    match value {
+        Value::String(text) if !text.trim().is_empty() => {
+            ids.insert(text.trim().to_owned());
+        }
+        Value::Number(number) => {
+            ids.insert(number.to_string());
+        }
+        Value::Object(_) => {
+            let id = title_id(None, value);
+            if !id.is_empty() {
+                ids.insert(id);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn selected_title(summary: Option<&Value>, chat: Option<&Value>) -> String {
+    if let Some(summary) = summary {
+        if let Some(title) = challenge_field(summary, &["title"]) {
+            let id = title_id(None, title);
+            if !id.is_empty() {
+                return id;
+            }
+        }
+    }
+    if let Some(chat) = chat {
+        let lol = chat.get("lol");
+        let selected = lol
+            .and_then(|value| value.get("playerTitleSelected"))
+            .or_else(|| chat.get("playerTitleSelected"));
+        if let Some(value) = selected {
+            let id = title_id(None, value);
+            if !id.is_empty() {
+                return id;
+            }
+        }
+        if let Some(Value::String(text)) = lol {
+            if let Ok(value) = serde_json::from_str::<Value>(text) {
+                if let Some(selected) = value.get("playerTitleSelected") {
+                    return title_id(None, selected);
+                }
+            }
+        }
+    }
+    String::new()
+}
+
+fn current_challenge_ids(summary: &Value) -> Vec<u64> {
+    if let Some(top) = summary.get("topChallenges").and_then(Value::as_array) {
+        let ids: Vec<u64> = top
+            .iter()
+            .take(3)
+            .filter_map(|entry| entry.get("challengeId").and_then(value_u64))
+            .filter(|id| *id > 0)
+            .collect();
+        if !ids.is_empty() {
+            return ids;
+        }
+    }
+    summary
+        .get("selectedChallengesString")
+        .and_then(Value::as_str)
+        .map(|text| {
+            text.split(',')
+                .filter_map(|part| part.trim().parse::<u64>().ok())
+                .filter(|id| *id > 0)
+                .take(3)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn set_challenge_title(title_id: String) -> Result<ChallengeTitles> {
+    let title_id = title_id.trim().to_owned();
+    // String vazia é válida: é assim que a LCU remove o título do perfil.
+    if title_id.len() > 200 || title_id.chars().any(char::is_control) {
+        return Err(Error::Invalid("título inválido"));
+    }
+    let client = open_client()?;
+    let summary = client
+        .get_optional_with_timeout::<Value>(CHALLENGES_SUMMARY_PATH, Duration::from_secs(3))?
+        .ok_or(Error::Lcu("resumo de desafios indisponível"))?;
+    let ids = current_challenge_ids(&summary);
+    let mut body = challenge_preferences(&summary, &ids)?;
+    body["title"] = json!(title_id);
+    let (status, _) = client.request_value(Method::POST, CHALLENGES_UPDATE_PATH, Some(&body))?;
+    if !status.is_success() {
+        return Err(Error::LcuHttp(format!("título: HTTP {status}")));
+    }
+    challenge_titles_from_client(&client)
+}
+
 pub fn set_challenge_tokens(ids: Vec<u64>) -> Result<ChallengeTokens> {
     if ids.len() > 3 {
         return Err(Error::Invalid("no máximo 3 desafios por emblema"));
@@ -852,7 +1273,7 @@ fn challenge_title(summary: &Value) -> Value {
     match challenge_field(summary, &["title"]) {
         Some(Value::String(title)) => json!(title),
         Some(Value::Object(title)) => {
-            for key in ["id", "itemId", "titleId", "contentId"] {
+            for key in ["contentId", "titleId", "id", "itemId"] {
                 match title.get(key) {
                     Some(Value::String(value)) if !value.is_empty() => return json!(value),
                     Some(Value::Number(value)) if value.as_i64().unwrap_or(-1) >= 0 => {
@@ -940,6 +1361,8 @@ pub fn set_challenge_level(level: &str, points: u64) -> Result<()> {
 pub struct ProfileVisual {
     pub profile_icon_id: u64,
     pub profile_icon_data: String,
+    pub solo: Option<Rank>,
+    pub flex: Option<Rank>,
     pub background_skin_id: u64,
     pub background_skin_name: String,
     pub background_champion: String,
@@ -993,6 +1416,36 @@ pub struct SkinVisual {
     pub splash_path: String,
 }
 
+fn ranked_ranks(value: &Value) -> (Option<Rank>, Option<Rank>) {
+    let entry = |queue: &str| -> Option<Rank> {
+        let ranked = value
+            .get("queueMap")
+            .and_then(|map| map.get(queue))
+            .or_else(|| value.get(queue))?;
+        let tier = ranked.get("tier").and_then(Value::as_str).unwrap_or("");
+        if tier.is_empty() || tier.eq_ignore_ascii_case("NA") {
+            return None;
+        }
+        Some(Rank {
+            queue: queue.to_owned(),
+            tier: tier.to_owned(),
+            division: ranked
+                .get("division")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            lp: ranked.get("leaguePoints").and_then(value_u64).unwrap_or(0) as u32,
+            wins: ranked.get("wins").and_then(value_u64).unwrap_or(0) as u32,
+            losses: ranked.get("losses").and_then(value_u64).unwrap_or(0) as u32,
+            provisional: ranked
+                .get("isProvisional")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        })
+    };
+    (entry("RANKED_SOLO_5x5"), entry("RANKED_FLEX_SR"))
+}
+
 pub fn profile_visual() -> Result<ProfileVisual> {
     let client = open_client()?;
     let summoner: Value = client.get("/lol-summoner/v1/current-summoner")?;
@@ -1000,6 +1453,13 @@ pub fn profile_visual() -> Result<ProfileVisual> {
         .get("profileIconId")
         .and_then(Value::as_u64)
         .unwrap_or(0);
+    let (solo, flex) = client
+        .get_optional::<Value>("/lol-ranked/v1/current-ranked-stats")
+        .ok()
+        .flatten()
+        .as_ref()
+        .map(ranked_ranks)
+        .unwrap_or((None, None));
     let profile: Value = client.get("/lol-summoner/v1/current-summoner/summoner-profile")?;
     let background_skin_id = profile
         .get("backgroundSkinId")
@@ -1010,6 +1470,8 @@ pub fn profile_visual() -> Result<ProfileVisual> {
         return Ok(ProfileVisual {
             profile_icon_id,
             profile_icon_data,
+            solo,
+            flex,
             background_skin_id: 0,
             background_skin_name: String::new(),
             background_champion: String::new(),
@@ -1051,6 +1513,8 @@ pub fn profile_visual() -> Result<ProfileVisual> {
     Ok(ProfileVisual {
         profile_icon_id,
         profile_icon_data,
+        solo,
+        flex,
         background_skin_id,
         background_skin_name: skin_name,
         background_champion,
@@ -1348,7 +1812,7 @@ pub fn asset_data_url(path: &str) -> Result<String> {
     fetch_asset_data_url(&client, path).ok_or(Error::Lcu("imagem indisponível na LCU"))
 }
 
-fn profile_icon_data(client: &LcuClient, id: u64) -> String {
+pub(crate) fn profile_icon_data(client: &LcuClient, id: u64) -> String {
     if id == 0 {
         return String::new();
     }
@@ -1534,17 +1998,21 @@ fn parse_champ_select_state(
     } else {
         my_champion_id
     };
-    let ally_hover_ids = session
-        .get("myTeam")
-        .and_then(Value::as_array)
-        .map(|team| {
-            let mut seen = HashSet::new();
-            team.iter()
-                .filter_map(|member| member.get("championId").and_then(value_i64))
-                .filter(|id| *id > 0 && seen.insert(*id))
-                .collect()
-        })
-        .unwrap_or_default();
+    let team_champion_ids = |key: &str| {
+        session
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|team| {
+                let mut seen = HashSet::new();
+                team.iter()
+                    .filter_map(|member| member.get("championId").and_then(value_i64))
+                    .filter(|id| *id > 0 && seen.insert(*id))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let ally_hover_ids = team_champion_ids("myTeam");
+    let enemy_hover_ids = team_champion_ids("theirTeam");
     let timer_ms = session
         .pointer("/timer/adjustedTimeLeftInPhase")
         .and_then(value_i64)
@@ -1552,6 +2020,7 @@ fn parse_champ_select_state(
     ChampSelectState {
         active: true,
         phase: "ChampSelect".to_owned(),
+        game_id: session.get("gameId").and_then(value_i64).unwrap_or(0),
         local_cell_id: local_cell,
         my_role,
         my_champion_id,
@@ -1564,6 +2033,7 @@ fn parse_champ_select_state(
         pickable_ids: pickable.to_vec(),
         banned_ids: parse_banned_ids(session),
         ally_hover_ids,
+        enemy_hover_ids,
         timer_ms,
     }
 }
@@ -1638,15 +2108,19 @@ fn collect_my_actions(session: &Value, local_cell: i64) -> MyActions {
         } else {
             1
         };
+        // A automação só recebe id quando a ação é realmente do jogador
+        // agora. Planejar cedo demais fazia o PATCH virar hover e o POST de
+        // confirmação ser recusado pela LCU.
+        let actionable_id = if in_progress { id } else { 0 };
         if kind == "pick" {
             if better_action(pick_rank, result.pick_champion_id, rank, champion) {
                 pick_rank = rank;
-                result.pick_action_id = id;
+                result.pick_action_id = actionable_id;
                 result.pick_champion_id = champion;
             }
         } else if better_action(ban_rank, result.ban_champion_id, rank, champion) {
             ban_rank = rank;
-            result.ban_action_id = id;
+            result.ban_action_id = actionable_id;
             result.ban_champion_id = champion;
         }
     }
@@ -2059,17 +2533,24 @@ mod tests {
         let state = parse_champ_select_state(&value, &names, &pickable);
         assert!(state.active);
         assert_eq!(state.phase, "ChampSelect");
+        assert_eq!(state.game_id, 0);
         assert_eq!(state.local_cell_id, 2);
         assert_eq!(state.my_role, "middle");
         assert_eq!(state.my_champion_id, 64);
         assert_eq!(state.my_champion, "Lee Sin");
         assert_eq!(state.my_pick_action_id, 12);
-        assert_eq!(state.my_ban_action_id, 10);
+        // O ban já foi concluído; não deve ser reenviado pela automação.
+        assert_eq!(state.my_ban_action_id, 0);
         assert_eq!(state.my_pick, "Lee Sin");
         assert_eq!(state.my_ban, "Annie");
         assert!(state.my_turn);
         assert_eq!(state.banned_ids, vec![1, 157, 3]);
         assert_eq!(state.ally_hover_ids, vec![121, 64]);
+        assert!(state.enemy_hover_ids.is_empty());
+        let mut enemy_value = value.clone();
+        enemy_value["theirTeam"][0]["championId"] = json!(203);
+        let enemy_state = parse_champ_select_state(&enemy_value, &names, &pickable);
+        assert_eq!(enemy_state.enemy_hover_ids, vec![203]);
         assert_eq!(state.timer_ms, 17000);
         assert!(state.pickable_ids.contains(&64));
         assert!(state.pickable_ids.contains(&121));
@@ -2126,7 +2607,7 @@ mod tests {
     }
 
     #[test]
-    fn champ_select_action_refuses_completed_action() {
+    fn champ_select_action_confirm_is_idempotent() {
         let server = MockServer::start();
         let _ = server.mock(|when, then| {
             when.method(GET).path("/lol-champ-select/v1/session");
@@ -2147,9 +2628,29 @@ mod tests {
             then.status(200);
         });
         let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
-        let error = champ_select_action_from_client(&client, 12, 64, true).unwrap_err();
-        assert!(error.to_string().contains("já concluída"), "{error}");
+        champ_select_action_from_client(&client, 12, 64, true).unwrap();
         patch.assert_hits(0);
+    }
+
+    #[test]
+    fn champ_select_action_refuses_stale_completed_pick() {
+        let server = MockServer::start();
+        let _ = server.mock(|when, then| {
+            when.method(GET).path("/lol-champ-select/v1/session");
+            then.status(200).json_body(json!({
+                "localPlayerCellId": 2,
+                "actions": [[{
+                    "id": 12,
+                    "actorCellId": 2,
+                    "type": "pick",
+                    "championId": 64,
+                    "completed": true
+                }]]
+            }));
+        });
+        let client = LcuClient::for_test(server.base_url().as_str(), "teste").unwrap();
+        let error = champ_select_action_from_client(&client, 12, 99, true).unwrap_err();
+        assert!(error.to_string().contains("outro campeão"), "{error}");
     }
 
     #[test]
@@ -2170,8 +2671,39 @@ mod tests {
         assert_eq!(body.get("bannerAccent"), Some(&json!("3")));
         assert_eq!(body.get("crestBorder"), Some(&json!("2")));
         assert_eq!(body.get("prestigeCrestBorderLevel"), Some(&json!(16)));
-        assert_eq!(body.get("title"), Some(&json!("7")));
+        assert_eq!(body.get("title"), Some(&json!("title_local_1")));
         assert_eq!(body.get("challengeIds"), Some(&json!([101, 202, 101])));
+    }
+
+    #[test]
+    fn title_rarity_uses_acquisition_fallback() {
+        assert_eq!(
+            title_rarity(&json!({ "titleAcquisitionType": "EVENT" })),
+            "legendary"
+        );
+        assert_eq!(
+            title_rarity(&json!({ "titleAcquisitionType": "CHAMPION_MASTERY" })),
+            "epic"
+        );
+        assert_eq!(
+            title_rarity(&json!({ "titleAcquisitionType": "CHALLENGE" })),
+            "rare"
+        );
+        assert_eq!(
+            title_rarity(&json!({ "titleAcquisitionType": "DEFAULT" })),
+            "common"
+        );
+        assert_eq!(title_rarity(&json!({ "rarity": "EPIC" })), "epic");
+    }
+
+    #[test]
+    fn selected_title_accepts_scalar_and_object_payloads() {
+        let summary = fixture("challenge-summary");
+        assert_eq!(selected_title(Some(&summary), None), "title_local_1");
+        let scalar = json!({ "title": 42 });
+        assert_eq!(selected_title(Some(&scalar), None), "42");
+        let object = json!({ "title": { "contentId": "99" } });
+        assert_eq!(selected_title(Some(&object), None), "99");
     }
 
     #[test]

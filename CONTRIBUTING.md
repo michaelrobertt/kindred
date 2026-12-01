@@ -52,7 +52,7 @@ O app de desenvolvimento usa `src-tauri/target/debug/riftvault-desktop.exe`. A U
 
 ## Regras de código
 
-- Não introduza telemetria, CDN, fonte remota, auto-update, analytics ou chamadas de rede fora de `127.0.0.1`.
+- Não introduza telemetria, CDN, fonte remota, auto-update ou analytics. A única chamada externa permitida é a checagem de releases em `api.github.com`, pelo backend Rust, sem dados da conta; a LCU continua restrita a `127.0.0.1`.
 - Não logue senhas, tokens, lockfile, PUUID, Riot ID completo ou conteúdo do armazenamento local.
 - A senha só cruza o IPC para autenticar/criar/editar; nunca volte a senha ao frontend depois de gravada.
 - Todo valor controlado pelo usuário injetado em `innerHTML` passa por `esc()`; erros de modal usam `textContent`.

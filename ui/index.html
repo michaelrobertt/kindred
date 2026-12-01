@@ -36,7 +36,7 @@
         <div class="lock-panel">
           <div class="lock-panel-head">
             <span class="micro">DADOS LOCAIS</span>
-            <span id="lock-version" class="pill quiet">v0.2.0</span>
+            <span id="lock-version" class="pill quiet">v0.3.0</span>
           </div>
           <h2 id="lock-title">Começar no KINDRED</h2>
           <p id="lock-subtitle" class="lock-subtitle">Sessão local · só neste PC</p>
@@ -99,16 +99,17 @@
           <div class="nav-group">
             <span class="nav-label">Conta</span>
             <button class="nav-btn" data-view="accounts"><span class="icon accounts"></span><span class="nav-text">Contas</span><span id="nav-accounts" class="nav-count">0</span></button>
-            <button class="nav-btn" data-view="profile"><span class="icon user"></span><span class="nav-text">Perfil</span></button>
             <button class="nav-btn" data-view="friends"><span class="icon users"></span><span class="nav-text">Amigos</span><span id="nav-friends" class="nav-count">0</span></button>
           </div>
           <div class="nav-group">
-            <span class="nav-label">Automação</span>
+            <span class="nav-label">Utilitários</span>
+            <button class="nav-btn" data-view="profile"><span class="icon user"></span><span class="nav-text">Perfil</span></button>
             <button class="nav-btn" data-view="automation"><span class="icon bolt"></span><span class="nav-text">Automação</span><span id="nav-auto" class="nav-dot" aria-label="Automação pausada"></span></button>
+            <button class="nav-btn" data-view="tools"><span class="icon terminal"></span><span class="nav-text">Ferramentas</span></button>
           </div>
           <div class="nav-group">
             <span class="nav-label">Sistema</span>
-            <button class="nav-btn" data-view="tools"><span class="icon terminal"></span><span class="nav-text">Ferramentas</span></button>
+            <button class="nav-btn" data-view="about"><span class="icon spark"></span><span class="nav-text">Sobre</span></button>
             <button class="nav-btn" data-view="settings"><span class="icon settings"></span><span class="nav-text">Ajustes</span></button>
           </div>
         </nav>
@@ -119,7 +120,7 @@
             <div><b id="side-vault">Dados locais</b><span id="side-vault-sub">protegidos neste PC</span></div>
           </div>
           <p class="fan-note">Ferramenta de fã não oficial. Sem afiliação com a Riot Games.</p>
-          <span class="side-version">KINDRED <span id="side-version">v0.2.0</span></span>
+          <span class="side-version">KINDRED <span id="side-version">v0.3.0</span></span>
         </div>
       </aside>
 
@@ -148,7 +149,7 @@
                 <button type="button" class="menu-item" id="menu-data" role="menuitem"><span class="icon database"></span>Abrir pasta de dados</button>
                 <div class="menu-sep" role="separator"></div>
                 <button type="button" class="menu-item danger" id="menu-lock" role="menuitem"><span class="icon lock"></span>Bloquear agora</button>
-                <div class="menu-foot">KINDRED <span id="menu-version">v0.2.0</span> · ferramenta de fã não oficial</div>
+                <div class="menu-foot">KINDRED <span id="menu-version">v0.3.0</span> · ferramenta de fã não oficial</div>
               </div>
             </div>
           </div>
@@ -341,7 +342,7 @@
             <div class="page">
               <div class="page-head">
                 <div>
-                  <span class="eyebrow">Conta / perfil</span>
+                  <span class="eyebrow">Utilitários / perfil</span>
                   <h1 id="profile-title">Perfil</h1>
                   <p>Identidade no cliente, emblemas e nível de desafio. Tudo aplicado pela LCU local.</p>
                 </div>
@@ -362,6 +363,7 @@
                           <b id="profile-champion">Carregando perfil…</b>
                           <span id="profile-skin">Consultando a LCU local</span>
                           <span id="profile-banner-name" class="profile-banner-name"></span>
+                          <span id="profile-title-selected" class="profile-title-selected"></span>
                         </div>
                       </div>
                     </div>
@@ -399,6 +401,51 @@
                 </div>
 
                 <div class="profile-right">
+                  <section class="card rank-custom-card" aria-labelledby="rank-custom-title">
+                    <div class="card-head"><div><span class="micro">Visual</span><h2 id="rank-custom-title">Elo e PDL</h2></div><span id="rank-custom-badge" class="pill quiet">original</span></div>
+                    <div class="rank-custom-preview">
+                      <img id="rank-custom-emblem" src="assets/riot/ranks/unranked.png" alt="" />
+                      <div class="rank-custom-copy">
+                        <b id="rank-custom-tier">Sem elo</b>
+                        <span id="rank-custom-lp">0 PDL</span>
+                        <small id="rank-custom-original">Rank real: sem elo</small>
+                      </div>
+                    </div>
+                    <p class="card-copy">Troca apenas o que aparece no KINDRED. <b>O elo real na Riot não muda.</b></p>
+                    <div class="form-grid compact-grid">
+                      <div class="field"><label for="rank-custom-tier-input">Elo</label><select id="rank-custom-tier-input" class="select">
+                        <option value="IRON">Ferro</option><option value="BRONZE">Bronze</option><option value="SILVER">Prata</option>
+                        <option value="GOLD">Ouro</option><option value="PLATINUM">Platina</option><option value="EMERALD">Esmeralda</option>
+                        <option value="DIAMOND">Diamante</option><option value="MASTER">Mestre</option>
+                        <option value="GRANDMASTER">Grão-mestre</option><option value="CHALLENGER">Desafiante</option>
+                      </select></div>
+                      <div class="field"><label for="rank-custom-division-input">Divisão</label><select id="rank-custom-division-input" class="select">
+                        <option value="IV">IV</option><option value="III">III</option><option value="II">II</option><option value="I">I</option>
+                      </select></div>
+                      <div class="field"><label for="rank-custom-lp-input">PDL</label><input id="rank-custom-lp-input" class="input" type="number" min="0" max="9999" step="1" value="0" /></div>
+                    </div>
+                    <div class="rank-mode" role="group" aria-label="Duração do visual">
+                      <button type="button" class="seg active" data-rank-mode="session" aria-pressed="true">Até fechar</button>
+                      <button type="button" class="seg" data-rank-mode="timed" aria-pressed="false">Por um tempo</button>
+                      <button type="button" class="seg" data-rank-mode="permanent" aria-pressed="false">Permanente</button>
+                    </div>
+                    <div class="field hidden" id="rank-custom-duration-field"><label for="rank-custom-duration">Duração</label><select id="rank-custom-duration" class="select">
+                      <option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option>
+                      <option value="240">4 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option>
+                    </select></div>
+                    <div class="row-actions">
+                      <button id="rank-custom-apply" class="btn small primary"><span class="icon check"></span>Aplicar visual</button>
+                      <button id="rank-custom-restore" class="btn small ghost"><span class="icon refresh"></span>Restaurar original</button>
+                      <span id="rank-custom-status" class="text-dim"></span>
+                    </div>
+                  </section>
+
+                  <section class="card profile-title-card" aria-labelledby="profile-title-card-title">
+                    <div class="card-head"><div><span class="micro">Identidade</span><h2 id="profile-title-card-title">Título</h2></div><span id="profile-title-count" class="pill quiet">—</span></div>
+                    <div class="profile-title-current"><b id="profile-title-current">Nenhum título selecionado</b><button id="profile-title-pick" class="btn small">Escolher título</button></div>
+                    <p class="card-copy">O título aparece abaixo do seu nome no cliente. A lista usa os títulos que a LCU informar.</p>
+                  </section>
+
                   <section class="card tokens-card" aria-labelledby="tokens-title">
                     <div class="card-head">
                       <div><span class="micro">Desafios</span><h2 id="tokens-title">Emblemas</h2></div>
@@ -452,9 +499,16 @@
                 </div>
                 <div class="head-actions">
                   <span id="friends-count" class="pill quiet">0</span>
-                  <button id="friends-refresh" class="btn"><span class="icon refresh"></span>Atualizar</button>
+                  <button id="friends-refresh" class="btn"><span class="icon refresh"></span>Sincronizar</button>
                   <button id="friends-remove-all" class="btn danger ghost"><span class="icon trash"></span>Remover todos</button>
                 </div>
+              </div>
+
+              <div class="friends-toolbar">
+                <label class="check"><input id="friends-select-all" type="checkbox" /><span>Selecionar visíveis</span></label>
+                <button id="friends-clear" class="btn small ghost" type="button">Limpar seleção</button>
+                <span id="friends-selected" class="text-dim">0 selecionados</span>
+                <button id="friends-remove-selected" class="btn small danger ghost" type="button" disabled><span class="icon trash"></span>Remover selecionados</button>
               </div>
               <div id="friends-list" class="friends-list" aria-live="polite"></div>
             </div>
@@ -464,7 +518,7 @@
             <div class="page">
               <div class="page-head">
                 <div>
-                  <span class="eyebrow">Automação / seleção</span>
+                  <span class="eyebrow">Utilitários / automação</span>
                   <h1 id="automation-title">Automação</h1>
                   <p>Pick e ban por prioridade, com estado visível e botão de pausa. Configuração salva só neste computador.</p>
                 </div>
@@ -529,10 +583,10 @@
                     <label class="switch" title="Ativar pick automático"><input id="pick-enabled" type="checkbox" role="switch" aria-labelledby="pick-title" /><span></span></label>
                   </div>
                   <div class="segmented" role="group" aria-label="Modo do pick automático">
-                    <button type="button" class="seg active" data-pick-mode="hover" aria-pressed="true">Hover (prepick)</button>
-                    <button type="button" class="seg" data-pick-mode="lock" aria-pressed="false">Pick + confirmar</button>
+                    <button type="button" class="seg" data-pick-mode="hover" aria-pressed="false">Só pré-selecionar</button>
+                    <button type="button" class="seg active" data-pick-mode="lock" aria-pressed="true">Pick + confirmar</button>
                   </div>
-                  <p class="hint">Hover escolhe assim que a LCU permite. Pick + confirmar espera a sua vez e confirma o campeão. A lista por rota tem prioridade; se estiver vazia, usa a reserva.</p>
+                  <p class="hint">Pick + confirmar espera a sua vez e confirma o campeão de verdade. Só pré-selecionar faz o hover sem travar a escolha. A lista por rota tem prioridade; se estiver vazia, usa a reserva.</p>
                   <div id="pick-roles" class="role-tabs" role="tablist" aria-label="Rota do pick"></div>
                   <div id="pick-list" class="priority-list" aria-live="polite"></div>
                   <div class="priority-actions">
@@ -581,7 +635,7 @@
             <div class="page">
               <div class="page-head">
                 <div>
-                  <span class="eyebrow">Sistema / ferramentas</span>
+                  <span class="eyebrow">Utilitários / ferramentas</span>
                   <h1 id="tools-title">Ferramentas</h1>
                   <p>Ações diretas na LCU local. Nenhuma delas envia dados para a internet.</p>
                 </div>
@@ -601,18 +655,6 @@
                   <div class="row-actions">
                     <button id="tool-accept" class="btn primary" disabled><span class="icon check"></span>Aceitar ready check</button>
                   </div>
-                </section>
-
-                <section class="card" aria-labelledby="tool-presence-title">
-                  <div class="card-head"><div><span class="micro">Presença</span><h2 id="tool-presence-title">Status e disponibilidade</h2></div></div>
-                  <form id="tool-status-form" class="form-stack">
-                    <div class="field"><label for="tool-status">Mensagem</label><input id="tool-status" class="input" maxlength="100" placeholder="Ex.: caçando em silêncio" autocomplete="off" /></div>
-                    <div class="field"><label for="tool-presence">Disponibilidade</label><select id="tool-presence" class="select"><option value="">Manter atual</option><option value="online">Online</option><option value="away">Ausente</option><option value="dnd">Não perturbe</option><option value="offline">Invisível</option></select></div>
-                    <div class="row-actions">
-                      <button class="btn" type="submit"><span class="icon check"></span>Aplicar status</button>
-                      <button id="tool-presence-apply" class="btn ghost" type="button">Aplicar só presença</button>
-                    </div>
-                  </form>
                 </section>
 
                 <section class="card" aria-labelledby="tool-client-title">
@@ -709,10 +751,65 @@
               </form>
             </div>
           </section>
+          <section id="view-about" class="view hidden" aria-labelledby="about-title">
+            <div class="page">
+              <div class="page-head">
+                <div>
+                  <span class="eyebrow">Sistema / sobre</span>
+                  <h1 id="about-title">Sobre</h1>
+                  <p>Quem faz o KINDRED, onde acompanhar e como manter o app atualizado.</p>
+                </div>
+                <div class="head-actions"><span id="about-version" class="pill quiet">v0.3.0</span></div>
+              </div>
+
+              <div class="about-layout">
+                <section class="card about-author" aria-labelledby="about-author-title">
+                  <div class="about-brand">
+                    <span class="about-author-mark" aria-hidden="true">n</span>
+                    <div><span class="micro">Feito por</span><h2 id="about-author-title">nappy</h2></div>
+                  </div>
+                  <p class="about-lede">KINDRED nasceu para deixar contas, perfil e seleção de campeões no mesmo lugar, sem tirar seus dados deste computador.</p>
+                  <div class="about-links">
+                    <button type="button" class="about-link" data-open-url="https://www.youtube.com/@nappybr">
+                      <span><b>YouTube</b><small>@nappybr</small></span><span class="link-arrow" aria-hidden="true">↗</span>
+                    </button>
+                    <button type="button" class="about-link" data-open-url="https://x.com/nappyzin">
+                      <span><b>X</b><small>@nappyzin</small></span><span class="link-arrow" aria-hidden="true">↗</span>
+                    </button>
+                    <button type="button" class="about-link" data-open-url="https://github.com/michaelrobertt/kindred">
+                      <span><b>GitHub</b><small>código e releases</small></span><span class="link-arrow" aria-hidden="true">↗</span>
+                    </button>
+                  </div>
+                  <p class="fan-note">Ferramenta de fã não oficial. Não afiliada à Riot Games.</p>
+                </section>
+
+                <div class="about-side">
+                  <section class="card update-card" aria-labelledby="update-title">
+                    <div class="card-head"><div><span class="micro">Versão</span><h2 id="update-title">Atualizações</h2></div><span id="update-pill" class="pill quiet">não verificada</span></div>
+                    <p id="update-copy" class="card-copy">Compare a versão instalada com a release mais recente publicada no GitHub.</p>
+                    <div id="update-notes" class="update-notes hidden"></div>
+                    <div class="row-actions">
+                      <button id="update-check" class="btn small"><span class="icon refresh"></span>Verificar agora</button>
+                      <button id="update-download" class="btn small primary hidden"><span class="icon export"></span>Baixar atualização</button>
+                      <button id="update-release" class="btn small ghost hidden">Abrir release</button>
+                    </div>
+                  </section>
+
+                  <section class="card about-privacy" aria-labelledby="about-privacy-title">
+                    <div class="card-head"><div><span class="micro">Local first</span><h2 id="about-privacy-title">Seus dados ficam aqui</h2></div><span class="pill quiet">sem nuvem</span></div>
+                    <p class="card-copy">Contas, senhas e dados de perfil ficam no arquivo protegido deste computador. A única consulta externa é a verificação de atualizações, feita só quando você pede.</p>
+                    <div class="about-meta">
+                      <span>Sem telemetria</span><span>Sem conta online</span><span>Sem sincronização</span>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </section>
         </main>
 
         <footer class="statusbar">
-          <span class="item"><span class="icon spark"></span><b>KINDRED</b> <span id="app-version">0.2.0</span></span>
+          <span class="item"><span class="icon spark"></span><b>KINDRED</b> <span id="app-version">0.3.0</span></span>
           <span class="grow"></span>
           <span id="lcu-checked" class="item"><span class="icon clock"></span>LCU não consultada</span>
           <span class="fan-note">Projeto de fã não oficial · sem afiliação com a Riot Games</span>

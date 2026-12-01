@@ -18,6 +18,8 @@ pub struct Snapshot {
     pub display_name: Option<String>,
     pub tag_line: Option<String>,
     pub level: Option<u32>,
+    pub profile_icon_id: Option<u32>,
+    pub profile_icon_data: Option<String>,
     pub solo: Option<Rank>,
     pub flex: Option<Rank>,
     pub puuid_hash: Option<String>,
@@ -41,6 +43,8 @@ struct Summoner {
     tag_line: String,
     #[serde(rename = "summonerLevel", default)]
     level: Option<u32>,
+    #[serde(rename = "profileIconId", default)]
+    profile_icon_id: Option<u32>,
     #[serde(default)]
     puuid: String,
 }
@@ -145,9 +149,14 @@ pub fn fetch_snapshot(client: &LcuClient) -> Result<Snapshot> {
             .as_ref()
             .map(|r| r.locale.clone())
             .filter(|s| !s.is_empty()),
-        display_name: (!summoner.display_name.is_empty()).then_some(summoner.display_name),
-        tag_line: (!summoner.tag_line.is_empty()).then_some(summoner.tag_line),
+        display_name: (!summoner.display_name.is_empty()).then(|| summoner.display_name.clone()),
+        tag_line: (!summoner.tag_line.is_empty()).then(|| summoner.tag_line.clone()),
         level: summoner.level,
+        profile_icon_id: summoner.profile_icon_id,
+        profile_icon_data: summoner
+            .profile_icon_id
+            .map(|id| crate::lcu::live::profile_icon_data(client, id as u64))
+            .filter(|data| !data.is_empty()),
         solo,
         flex,
         puuid_hash: Some(hash_puuid(&summoner.puuid)),
@@ -197,6 +206,12 @@ pub fn apply_snapshot(
     if let Some(level) = snapshot.level {
         account.level = Some(Provenanced::lcu(level, version.clone()));
         report.level = true;
+    }
+    if let Some(icon_id) = snapshot.profile_icon_id {
+        account.profile_icon_id = Some(Provenanced::lcu(icon_id, version.clone()));
+    }
+    if let Some(icon_data) = snapshot.profile_icon_data.as_ref() {
+        account.profile_icon_data = Some(icon_data.clone());
     }
     if let Some(solo) = snapshot.solo.as_ref() {
         account.solo = Some(Provenanced::lcu(solo.clone(), version.clone()));
@@ -313,6 +328,8 @@ mod tests {
             display_name: Some("Teste".to_owned()),
             tag_line: Some("BR1".to_owned()),
             level: Some(94),
+            profile_icon_id: None,
+            profile_icon_data: None,
             solo: Some(Rank {
                 queue: "RANKED_SOLO_5x5".to_owned(),
                 tier: "EMERALD".to_owned(),

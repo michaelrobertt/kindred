@@ -1,6 +1,6 @@
-# Modelo de ameaças — KINDRED 0.2.0
+# Modelo de ameaças — KINDRED 0.3.0
 
-> **Status:** modelo da versão 0.2.0 implementada, não de uma fase futura. Onde a mitigação não existe, ela está marcada como residual.
+> **Status:** modelo da versão 0.3.0 implementada, não de uma fase futura. Onde a mitigação não existe, ela está marcada como residual.
 > **Escopo:** app desktop Windows 10/11 x64, local, open-source, sem telemetria; base local de credenciais Riot, sync LCU, login automatizado, automação de pick/ban, import/export e escrita cosmética.
 > **Fora do escopo de defesa:** SO comprometido, administrador malicioso/SYSTEM, keylogger, malware no mesmo usuário, captura de tela externa e comprometimento da Riot. Isso é residual, não “resolvido”.
 

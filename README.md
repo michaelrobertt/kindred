@@ -10,16 +10,16 @@
 
 ## 🎬 Tour rápido
 
-![Tour animado pelas nove telas do KINDRED](docs/kindred-tour.gif)
+![Tour animado pelas telas principais do KINDRED](docs/kindred-tour.gif)
 
-<sub>Quinze segundos pelas nove telas do app — da sessão ao pick/ban. Nomes de amigos desfocados por privacidade.</sub>
+<sub>Dezesseis segundos pelas telas principais — da sessão ao pick/ban. Amigos são dados de demonstração.</sub>
 
   <p><strong>Seu companheiro local para League of Legends.</strong><br />
   Sua conta, sua seleção e seu perfil em uma janela só.<br />
   Sem nuvem. Sem telemetria. Sem plugins no jogo.</p>
 
   <p>
-    <img alt="Versão 0.2.0" src="https://img.shields.io/badge/vers%C3%A3o-0.2.0-c8ff3d?style=flat-square&amp;labelColor=111315" />
+    <img alt="Versão 0.3.0" src="https://img.shields.io/badge/vers%C3%A3o-0.3.0-c8ff3d?style=flat-square&amp;labelColor=111315" />
     <img alt="Windows 10 e 11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4?style=flat-square&amp;logo=windows11&amp;logoColor=white" />
     <img alt="100% local" src="https://img.shields.io/badge/100%25-local-c8ff3d?style=flat-square&amp;labelColor=111315" />
     <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-8b5cf6?style=flat-square&amp;labelColor=111315" />
@@ -50,11 +50,11 @@ Abra o jogo, abra o KINDRED e pronto: ele reconhece a sessão local, mostra em q
 
 - 🛰️ **Sua sessão em um olhar.** Campeão, fase, elo, LP, histórico e status do cliente na mesma tela.
 - 👤 **Contas sem bagunça.** Usuário, senha, Riot ID, servidor e notas no mesmo lugar — com cópia rápida e login assistido.
-- ⚔️ **Pick/ban do seu jeito.** Prioridades por rota, reserva para autofill e modo conservador de hover.
-- 🎨 **Seu perfil com a sua cara.** Ícone, fundo de campeão/skin, banner e até três emblemas de desafio.
+- ⚔️ **Pick/ban do seu jeito.** Prioridades por rota, reserva para autofill e confirmação no seu turno — com hover opcional.
+- 🎨 **Seu perfil com a sua cara.** Ícone, fundo, banner, título, visual de elo e até três emblemas, com filtros por raridade.
 - 🏆 **Seus campeões e suas partidas.** Coleção completa, maestria e as últimas partidas sem abrir o cliente.
 - 🤝 **Amigos organizados.** Veja a lista e remova quem quiser, com confirmação antes de qualquer ação em lote.
-- 🔒 **Privacidade de verdade.** Base local cifrada, bloqueio automático e nenhum dado saindo do computador.
+- 🔒 **Privacidade de verdade.** Base local cifrada, bloqueio automático e nenhum dado da conta saindo do computador.
 
 <a id="recursos"></a>
 ## 🚀 Recursos
@@ -76,6 +76,7 @@ Quando um dado não existe, o KINDRED mostra **desconhecido** em vez de inventar
 Pensado para quem tem mais de uma conta e não quer procurar senha em lugar nenhum:
 
 - Cadastro com rótulo, usuário Riot, senha, servidor, Riot ID, elo e notas.
+- Cada conta mostra o **próprio ícone de invocador e Riot ID**, mesmo quando outra conta está ativa.
 - Busca rápida na lista de contas.
 - **Copiar usuário** e **copiar senha** com limpeza automática do clipboard.
 - Login assistido pela janela do Riot Client, com validação de foco.
@@ -93,11 +94,12 @@ A automação é **opt-in** e começa desligada. Quando você ativa, o KINDRED s
 - ✅ **Aceitar partida automaticamente**, se você quiser.
 - 🎯 **Prioridades independentes por rota** para pick e ban: Topo, Selva, Meio, Atirador e Suporte.
 - 🧩 **Reserva/autofill** para quando a rota sorteada não tiver campeões na lista principal.
-- 🖱️ **Hover (prepick)** ou **Pick + confirmar**. No hover, o KINDRED só destaca; no confirmar, ele confirma quando a ação é sua.
+- 🖱️ **Hover (prepick)** ou **Pick + confirmar**, que é o padrão. No hover, o KINDRED só destaca; no confirmar, ele faz o PATCH do campeão e o POST de confirmação no seu turno.
+- 🛡️ **Ban sempre confirmado** quando o ban automático está ativo.
 - ⏸️ **Pausar nesta seleção** sem desligar a configuração para as próximas.
 - 📝 **Log local** das decisões e erros, sem registrar token da LCU.
 
-O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, teste em uma seleção normal: a confirmação em uma seleção real ainda não foi medida em todos os cenários, e a LCU pode recusar uma ação.
+Antes de usar em ranqueada, teste em uma seleção normal. A confirmação foi coberta por testes de contrato e backend simulado, mas não foi medida dentro de uma seleção real em todos os cenários; a LCU pode recusar uma ação.
 
 ![Automação de seleção com prioridades de pick e ban por rota](docs/screenshot-automation.png)
 
@@ -111,10 +113,15 @@ O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, 
 ### 🎨 Perfil, emblemas e amigos
 
 - Troque **ícone**, **fundo de campeão/skin** e **banner** com prévia antes de aplicar.
-- Itens que você não possui aparecem com o estado de posse; se a LCU recusar, o erro real é mostrado.
-- Monte até **três espaços de emblema**, inclusive com o mesmo token repetido.
-- Veja a lista de amigos com Riot ID e presença.
-- Remova um amigo ou faça uma limpeza completa — sempre com confirmação.
+- Escolha o **título de desafio** da conta, com busca e filtro por raridade; títulos não possuídos aparecem, mas não podem ser aplicados.
+- Personalize o **visual de elo e PDL** no Perfil, com três modos: até fechar o app, por tempo determinado ou permanente. É só visual: o rank real continua o mesmo e aparece ao lado da prévia.
+- Monte até **três espaços de emblema**, inclusive com o mesmo token repetido. A lista de emblemas e a de títulos têm filtros **Comum, Raro, Épico e Lendário**, combináveis com a busca.
+- Ajuste **presença de status** e **disponibilidade** dentro do Perfil.
+- Veja a lista de amigos com Riot ID e presença. Marque amigos individualmente, use **Selecionar todos** ou **Limpar** e remova a seleção em lote — sempre com confirmação.
+
+![Seleção de título com filtros Comum, Raro, Épico e Lendário](docs/screenshot-title-picker.png)
+
+![Seleção de emblema com filtros de raridade e tokens da LCU](docs/screenshot-token-picker.png)
 
 ![Perfil com identidade, emblemas e nível de desafio](docs/screenshot-profile.png)
 
@@ -123,18 +130,26 @@ O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, 
 ### 🧰 Ferramentas
 
 - Abrir o Riot Client ou o League direto do app.
-- Alterar seu status personalizado.
 - Fazer backup da base local.
 - Importar e exportar dados.
-- Rodar o **doctor** para conferir versão, caminho dos dados e estado da LCU.
+- Rodar o **doctor** para conferir versão, caminho dos dados, estado da LCU e a conexão com o GitHub.
 - Ajustar senha mestra, auto-lock, tempo do clipboard e pasta de dados.
+
+### 💡 Sobre e atualizações
+
+- Autor **nappy**, com links para [YouTube](https://www.youtube.com/@nappybr), [X](https://x.com/nappyzin) e GitHub.
+- Versão instalada, notas da release e checagem sob demanda no GitHub Releases.
+- Quando há uma versão nova, o app mostra **Baixar atualização** e **Abrir release**; os links abrem no navegador padrão.
+- Sem internet, a checagem falha com uma mensagem clara e o restante do app continua funcionando. O KINDRED não se auto-atualiza.
+
+![Sobre com autor, links e estado da verificação de atualização](docs/screenshot-about.png)
 
 <a id="instalar"></a>
 ## 📥 Instalação
 
 ### Instalador recomendado
 
-1. Baixe **`KINDRED-Setup-0.2.0.exe`** na página de [Releases](https://github.com/michaelrobertt/kindred/releases).
+1. Baixe **`KINDRED-Setup-0.3.0.exe`** na página de [Releases](https://github.com/michaelrobertt/kindred/releases).
 2. Execute o instalador. Ele é **NSIS, por usuário**, instala em `%LOCALAPPDATA%\KINDRED` e não pede administrador.
 3. O instalador cria **um** atalho na área de trabalho, **um** atalho no Menu Iniciar e o desinstalador.
 4. Abra o KINDRED. Se o Riot Client e o League estiverem abertos, a sessão aparece sozinha.
@@ -149,14 +164,14 @@ O modo **Hover** é o padrão e o mais conservador. Antes de usar em ranqueada, 
 
 ### Versão portátil
 
-Extraia **`KINDRED-0.2.0-portable.zip`** em qualquer pasta e abra o app. O ZIP contém o app desktop, o README e a licença. Não há instalador, atalhos ou registro.
+Extraia **`KINDRED-0.3.0-portable.zip`** em qualquer pasta e abra o app. O ZIP contém o app desktop, o README e a licença. Não há instalador, atalhos ou registro.
 
 ### Confira o download
 
 Baixe também o `SHA256SUMS.txt` e compare o hash antes de executar:
 
 ```powershell
-Get-FileHash .\KINDRED-Setup-0.2.0.exe -Algorithm SHA256
+Get-FileHash .\KINDRED-Setup-0.3.0.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -171,7 +186,7 @@ O instalador **não é assinado** com certificado Authenticode, então o SmartSc
 2. **Adicione sua conta.** Informe usuário e senha da Riot; o rótulo e o servidor ajudam a se organizar.
 3. **Abra o League of Legends.** O painel deve sair de “cliente fechado” e mostrar a sessão real.
 4. **Sincronize** a conta com a LCU para trazer Riot ID, elo, maestria, histórico e perfil.
-5. **Configure o pick/ban só se quiser.** Comece em **Hover** e teste em uma seleção sem rankeada.
+5. **Configure o pick/ban só se quiser.** O padrão é **Pick + confirmar**; teste em uma seleção sem rankeada antes de levar para ranqueada.
 
 ### Tela por tela
 
@@ -180,12 +195,15 @@ O instalador **não é assinado** com certificado Authenticode, então o SmartSc
 | 🛰️ **Visão geral** | Sessão, elo, últimas partidas e atalhos. |
 | 🏆 **Campeões** | Coleção completa, busca e maestria. |
 | 🕘 **Partidas** | Histórico recente com resultado e KDA. |
-| 👤 **Contas** | Cadastro, cópia, login e sincronização. |
-| 🎨 **Perfil** | Ícone, fundo, banner e emblemas. |
-| 🤝 **Amigos** | Lista, presença e remoção. |
+| 👤 **Contas** | Cadastro, cópia, login, sincronização e o ícone/Riot ID de cada conta. |
+| 🤝 **Amigos** | Lista, presença, seleção em lote e remoção. |
+| 🎨 **Perfil** | Ícone, fundo, banner, título, visual de elo, emblemas, presença e disponibilidade. |
 | ⚔️ **Automação** | Aceite, pick/ban, prioridades e pausa. |
-| 🧰 **Ferramentas** | Clientes, status, backup, import/export e diagnóstico. |
+| 🧰 **Ferramentas** | Clientes, backup, import/export e diagnóstico. |
+| 💡 **Sobre** | Autor, links, versão e atualizações. |
 | ⚙️ **Ajustes** | Senha mestra, auto-lock, clipboard e pasta de dados. |
+
+A sidebar organiza as telas em **Jogar** (Visão geral, Campeões, Partidas), **Conta** (Contas, Amigos), **Utilitários** (Perfil, Automação, Ferramentas) e **Sistema** (Sobre, Ajustes).
 
 ### Conectar ao League
 
@@ -202,7 +220,7 @@ O KINDRED só usa a LCU quando o lockfile local é válido e o processo do jogo 
 2. Ative a **Automação de seleção**.
 3. Ative **Pick automático** e/ou **Ban automático**.
 4. Escolha a rota e monte a lista por prioridade. Use a **reserva** para autofill.
-5. Escolha **Hover (prepick)** para só destacar ou **Pick + confirmar** para confirmar no seu turno.
+5. Escolha **Pick + confirmar** (padrão) para confirmar no seu turno ou **Hover (prepick)** para só destacar.
 6. Se algo der errado, use **Pausar nesta seleção**; a configuração continua salva para a próxima.
 
 > A automação não substitui você. Ela pode deixar de agir se a LCU negar, se o campeão não estiver disponível ou se a seleção mudar. O log local mostra o que aconteceu.
@@ -210,8 +228,9 @@ O KINDRED só usa a LCU quando o lockfile local é válido e o processo do jogo 
 <a id="privacidade"></a>
 ## 🛡️ Privacidade e segurança
 
-- **Zero telemetria.** Nenhum evento, crash dump, analytics, anúncio ou auto-update.
+- **Zero telemetria.** Nenhum evento, crash dump, analytics ou anúncio. O KINDRED não se auto-atualiza.
 - **Zero nuvem.** Contas, senhas, elo e histórico ficam neste computador. A LCU é acessada apenas em `127.0.0.1`.
+- **Checagem de atualização explícita.** Ao abrir **Sobre** ou clicar em **Verificar agora**, o backend consulta a API pública de releases do GitHub. Nenhum dado da conta é enviado; o GitHub vê o IP e o User-Agent `KINDRED/<versão>`.
 - **Criptografia autenticada.** Argon2id para derivação de chave e XChaCha20-Poly1305 para o payload.
 - **Senha mestra opcional.** Pode ser adicionada, trocada ou removida depois; a operação re-cifra a chave e cria backup.
 - **Modo selado pelo Windows.** Sem senha mestra, a chave aleatória é protegida pelo DPAPI do seu usuário; o payload continua cifrado em repouso.
@@ -269,7 +288,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 node --check ui/app.js
 ```
 
-Estado atual: **65 testes unitários + 1 teste de integração**, sem falhas. O E2E isolado cobre as nove áreas, criação/edição de conta, cópia de usuário, emblemas repetidos, automação e senha mestra.
+Estado atual: **68 testes unitários + 1 teste de integração no crate principal e 1 teste do atualizador no crate Tauri**, sem falhas. A interface foi revisada com backend simulado em todas as áreas, incluindo Sobre, contas com ícones próprios, amigos em lote, filtros de raridade, título, visual de elo e automação.
 
 ### Gerar o release
 
@@ -280,8 +299,8 @@ Estado atual: **65 testes unitários + 1 teste de integração**, sem falhas. O 
 
 A saída fica em `dist/`:
 
-- `KINDRED-0.2.0-portable.zip`
-- `KINDRED-Setup-0.2.0.exe`
+- `KINDRED-0.3.0-portable.zip`
+- `KINDRED-Setup-0.3.0.exe`
 - `SHA256SUMS.txt`
 
 O script usa explicitamente o target `x86_64-pc-windows-msvc`. O instalador NSIS é por usuário, com WebView2 offline e idiomas Português (Brasil) e Inglês.
