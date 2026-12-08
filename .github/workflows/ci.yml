@@ -50,3 +50,9 @@ jobs:
 
       - name: Tests (Tauri shell)
         run: cargo test --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked
+
+      - name: LCU recorder (fmt, clippy, test)
+        run: |
+          cargo fmt --manifest-path tools/lcu-recorder/Cargo.toml -- --check
+          cargo clippy --manifest-path tools/lcu-recorder/Cargo.toml --all-targets --locked -- -D warnings
+          cargo test --manifest-path tools/lcu-recorder/Cargo.toml --all-targets --locked
