@@ -2813,4 +2813,87 @@ mod tests {
         assert!(set_presence("invisible").is_err());
         assert!(set_presence("").is_err());
     }
+
+    /// Replay de champ selects reais gravados com `tools/lcu-recorder`.
+    /// Cada sessão (evento do WebSocket ou snapshot REST) passa pelo mesmo
+    /// parser da automação, e as invariantes abaixo precisam valer em todas.
+    /// Sem capturas na pasta, o teste não tem o que checar e passa.
+    #[test]
+    fn real_champ_select_captures_satisfy_parser_invariants() {
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/lcu/captures");
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            return;
+        };
+        let names = fixture_names();
+        let pickable = owned_champion_ids_from(&fixture("owned-champions"));
+        let mut checked = 0usize;
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("jsonl") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("captura legível");
+            for (n, line) in text.lines().enumerate() {
+                let Ok(record) = serde_json::from_str::<Value>(line) else {
+                    continue;
+                };
+                // Formato do gravador ({"t":"ws"|"snap", "uri", "data"}) ou
+                // frame WAMP cru ([8, topic, {"uri", "data"}]).
+                let (uri, session) = if record.is_array() {
+                    (record.pointer("/2/uri"), record.pointer("/2/data"))
+                } else if matches!(
+                    record.get("t").and_then(Value::as_str),
+                    Some("ws") | Some("snap")
+                ) {
+                    (record.get("uri"), record.get("data"))
+                } else {
+                    continue;
+                };
+                if uri.and_then(Value::as_str) != Some("/lol-champ-select/v1/session") {
+                    continue;
+                }
+                let Some(session) = session.filter(|s| s.is_object()) else {
+                    continue;
+                };
+                let at = format!("{}:{}", path.display(), n + 1);
+                let state = parse_champ_select_state(session, &names, &pickable);
+                checked += 1;
+                let local = session
+                    .get("localPlayerCellId")
+                    .and_then(value_i64)
+                    .unwrap_or(-1);
+                assert_eq!(state.local_cell_id, local, "{at}: célula local");
+                for (kind, id) in [
+                    ("pick", state.my_pick_action_id),
+                    ("ban", state.my_ban_action_id),
+                ] {
+                    if id == 0 {
+                        continue;
+                    }
+                    let action = find_action(session, id)
+                        .unwrap_or_else(|| panic!("{at}: ação {kind} {id} não existe"));
+                    assert_eq!(
+                        action.get("actorCellId").and_then(value_i64),
+                        Some(local),
+                        "{at}: ação {kind} {id} não é do jogador local"
+                    );
+                    assert_eq!(
+                        action.get("type").and_then(Value::as_str),
+                        Some(kind),
+                        "{at}: ação {id} tem tipo errado"
+                    );
+                }
+                if state.my_turn {
+                    let in_progress = lcu_actions(session).into_iter().any(|a| {
+                        a.get("actorCellId").and_then(value_i64) == Some(local)
+                            && a.get("isInProgress").and_then(Value::as_bool) == Some(true)
+                    });
+                    assert!(in_progress, "{at}: my_turn sem ação em andamento");
+                }
+                assert!(state.timer_ms >= 0, "{at}: timer negativo");
+            }
+        }
+        eprintln!("capturas reais: {checked} sessões de champ select verificadas");
+    }
 }

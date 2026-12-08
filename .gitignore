@@ -1,6 +1,7 @@
 # Rust build output
 /target/
 /src-tauri/target/
+/tools/lcu-recorder/target/
 **/*.rs.bk
 *.pdb
 *.ilk
@@ -42,3 +43,6 @@ __pycache__/
 .env.*
 *.pfx
 *.snk
+
+# Capturas da LCU antes do verify (só versionar em tests/fixtures/lcu/captures)
+/captures/
