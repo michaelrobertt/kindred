@@ -6,12 +6,19 @@
     Runs quality gates, builds the CLI and the Tauri desktop app with NSIS,
     creates dist/KINDRED-<version>-portable.zip, copies the installer, writes
     SHA256SUMS.txt and verifies the result.
+
+    -Sign      Authenticode-signs riftvault.exe, riftvault-desktop.exe, the NSIS
+               installer and uninstaller through scripts/sign-file.ps1 (see that
+               script for the certificate settings) and fails if any is unsigned.
+    -WithSbom  Writes CycloneDX SBOMs next to the artifacts (scripts/generate-sbom.ps1).
 #>
 [CmdletBinding()]
 param(
     [string]$DistPath = "",
     [switch]$SkipTests,
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$Sign,
+    [switch]$WithSbom
 )
 
 Set-StrictMode -Version Latest
@@ -78,6 +85,29 @@ function Invoke-Cargo {
     if ($LASTEXITCODE -ne 0) { throw "cargo $($CargoArguments[0]) failed with exit code $LASTEXITCODE" }
 }
 
+$signScript = Join-Path $PSScriptRoot "sign-file.ps1"
+$signConfigPath = Join-Path $root "target\kindred-tauri-sign.json"
+if ($Sign) {
+    if ([string]::IsNullOrWhiteSpace($env:KINDRED_SIGN_CERT_THUMBPRINT) -and [string]::IsNullOrWhiteSpace($env:KINDRED_SIGN_PFX_PATH)) {
+        throw "-Sign needs KINDRED_SIGN_CERT_THUMBPRINT or KINDRED_SIGN_PFX_PATH (see scripts/sign-file.ps1)."
+    }
+    # Tauri replaces %1 with each binary it bundles: the app exe, the NSIS
+    # uninstaller and the installer. Object notation keeps paths with spaces intact.
+    $hostExe = (Get-Process -Id $PID).Path
+    $signConfig = @{ bundle = @{ windows = @{ signCommand = @{
+        cmd  = $hostExe
+        args = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $signScript, "%1")
+    } } } }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $signConfigPath) | Out-Null
+    [System.IO.File]::WriteAllText($signConfigPath, ($signConfig | ConvertTo-Json -Depth 8), [System.Text.UTF8Encoding]::new($false))
+}
+
+function Assert-Signed {
+    param([Parameter(Mandatory = $true)][string]$File)
+    $signature = Get-AuthenticodeSignature -LiteralPath $File
+    if ($signature.Status -ne "Valid") { throw ("{0} is not validly signed ({1})" -f $File, $signature.Status) }
+}
+
 if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $dist, $stageDir | Out-Null
 
@@ -102,6 +132,7 @@ Invoke-Cargo @("build", "--release", "--locked", "--bin", "riftvault", "--target
 Write-Host ""
 Write-Host "Building KINDRED desktop and NSIS installer..."
 $tauriArgs = @("tauri", "build", "--target", $target)
+if ($Sign) { $tauriArgs += @("--config", $signConfigPath) }
 if ($SkipInstaller) { $tauriArgs += "--no-bundle" } else { $tauriArgs += @("--bundles", "nsis") }
 if ($null -eq $vcvars) {
     & npx.cmd @tauriArgs
@@ -119,6 +150,14 @@ $cliExe = Join-Path $releaseDir "riftvault.exe"
 foreach ($binary in @($guiExe, $cliExe)) {
     if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) { throw "Expected release binary was not produced: $binary" }
     if ((Get-Item -LiteralPath $binary).Length -le 0) { throw "Release binary is empty: $binary" }
+}
+
+if ($Sign) {
+    Write-Host ""
+    Write-Host "Signing CLI and checking the desktop signature..."
+    & $signScript $cliExe
+    Assert-Signed -File $cliExe
+    Assert-Signed -File $guiExe
 }
 
 Write-Host ""
@@ -142,6 +181,7 @@ if (-not $SkipInstaller) {
     $setup = Get-ChildItem -LiteralPath $bundleDir -Filter "*setup.exe" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($null -eq $setup) { throw "No NSIS setup executable was found in $bundleDir" }
     Copy-Item -LiteralPath $setup.FullName -Destination $setupPath -Force
+    if ($Sign) { Assert-Signed -File $setupPath }
     $setupBuilt = $true
     Write-Host "  $setupPath"
 }
@@ -160,7 +200,14 @@ Write-Host ""
 Write-Host "Verifying release artifacts..."
 $verifyParams = @{ DistPath = $dist }
 if ($setupBuilt) { $verifyParams["RequireInstaller"] = $true }
+if ($Sign) { $verifyParams["RequireSignature"] = $true }
 & (Join-Path $PSScriptRoot "verify-release.ps1") @verifyParams
+
+if ($WithSbom) {
+    Write-Host ""
+    Write-Host "Writing CycloneDX SBOMs..."
+    & (Join-Path $PSScriptRoot "generate-sbom.ps1") -DistPath $dist
+}
 
 Write-Host ""
 Write-Host "Release artifacts ready:"

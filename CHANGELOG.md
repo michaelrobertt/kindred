@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto são registradas aqui. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Segurança da cadeia de suprimentos
+
+- Cada release passa a publicar **atestado de proveniência** (Sigstore/SLSA) e **SBOM CycloneDX** do app e da CLI, também atestado. Qualquer pessoa confere com `gh attestation verify`. Ver [docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md).
+- Workflow de release endurecido: actions fixadas por SHA, permissões mínimas por job, publicação separada do build, sem cache de build e hashes conferidos antes do upload.
+- Assinatura Authenticode preparada (`build-release.ps1 -Sign`, `verify-release.ps1 -RequireSignature`, SignPath no CI). Fica desligada até haver certificado.
+
 ## [0.3.0] — 2026-12-01
 
 Versão de acabamento: perfil mais pessoal, navegação reorganizada e automação de pick/ban que confirma a escolha de verdade.

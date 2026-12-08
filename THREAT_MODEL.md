@@ -32,7 +32,7 @@
 | Categoria | Ameaça | Mitigação | Residual |
 |---|---|---|---|
 | Spoofing | Janela falsa recebe a senha digitada | Valida processo, caminho, classe, título e foco; aborta se não bater; `--dry-run` não digita | Riot comprometido; engenharia social |
-| Spoofing | Instalador falso | SHA-256 publicado; instalador sem assinatura Authenticode | Usuário não confere o hash |
+| Spoofing | Instalador falso | SHA-256 publicado; atestado de proveniência Sigstore verificável com `gh attestation verify`; assinatura Authenticode preparada, ainda não ativa ([docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md)) | Usuário não confere o hash nem o atestado |
 | Tampering | Base local/backup alterado | XChaCha20-Poly1305, header versionado em AAD, escrita atômica, backups | Rollback para backup antigo |
 | Tampering | Binário substituído | Build reproduzível local; hashes de release | Conta GitHub/CI comprometida |
 | Repudiation | Ação sem rastro | Sem auditoria; não é prometido | Usuário local pode apagar arquivos |
@@ -41,7 +41,8 @@
 | Information disclosure | Asset remoto ou telemetria | CSP restritiva; somente assets da LCU local; sem cliente HTTP remoto para analytics | LCU comprometida |
 | Elevation | Processo sem privilégio abre a base local de outro usuário | DPAPI por usuário; ACL restrita nos arquivos; sem serviço privilegiado | Mesmo usuário comprometido |
 | DoS | Base local truncada/corrompida | Envelope validado, backup antes de gravar, erro explícito | Disco cheio/FS corrompido |
-| Supply chain | Dependência maliciosa | Dependências fixadas em `Cargo.lock`; CI com `--locked`; revisão de novas crates | Comprometimento upstream |
+| Supply chain | Dependência maliciosa | Dependências fixadas em `Cargo.lock`; CI com `--locked`; revisão de novas crates; SBOM CycloneDX publicado e atestado em cada release | Comprometimento upstream |
+| Supply chain | Workflow de release adulterado | Actions fixadas por SHA; permissões mínimas por job; sem cache no build da release; `persist-credentials: false` | Conta GitHub do mantenedor comprometida |
 
 ## 4. Senha mestra opcional
 
