@@ -6,11 +6,14 @@
     Checks that the portable zip has exactly the expected root files, that
     both executables are x64 PE files, that SHA256SUMS.txt lists only the
     artifacts present in the directory and that every hash matches.
+    -RequireSignature also requires a valid, timestamped Authenticode
+    signature on the installer and on both executables in the portable zip.
 #>
 [CmdletBinding()]
 param(
     [string]$DistPath = "",
-    [switch]$RequireInstaller
+    [switch]$RequireInstaller,
+    [switch]$RequireSignature
 )
 
 Set-StrictMode -Version Latest
@@ -51,6 +54,14 @@ if ((Get-Item -LiteralPath $portablePath).Length -le 0) {
 }
 
 $setupExists = Test-Path -LiteralPath $setupPath -PathType Leaf
+function Assert-TimestampedSignature {
+    param([Parameter(Mandatory = $true)][string]$File, [Parameter(Mandatory = $true)][string]$Label)
+    $signature = Get-AuthenticodeSignature -LiteralPath $File
+    if ($signature.Status -ne "Valid") { throw ("{0} is not validly signed ({1})" -f $Label, $signature.Status) }
+    if ($null -eq $signature.TimeStamperCertificate) { throw "$Label is signed without a timestamp; it would stop validating when the certificate expires." }
+    Write-Host ("  SIGNED  {0}  ({1})" -f $Label, $signature.SignerCertificate.Subject)
+}
+
 if ($RequireInstaller -and -not $setupExists) {
     throw "Installer was required but was not found: $setupPath"
 }
@@ -127,6 +138,15 @@ try {
         if ($machine -ne 0x8664) {
             throw ("{0} is not an x64 PE file (machine 0x{1:X4})" -f $exeName, $machine)
         }
+        if ($RequireSignature) {
+            $tempExe = Join-Path ([System.IO.Path]::GetTempPath()) ("kindred-verify-" + [guid]::NewGuid().ToString("N") + "-" + $exeName)
+            try {
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entryMap[$exeName], $tempExe, $true)
+                Assert-TimestampedSignature -File $tempExe -Label "$portableName!$exeName"
+            } finally {
+                if (Test-Path -LiteralPath $tempExe) { Remove-Item -LiteralPath $tempExe -Force }
+            }
+        }
     }
 
     $licenseStream = $entryMap["LICENSE"].Open()
@@ -141,6 +161,10 @@ try {
     }
 } finally {
     $archive.Dispose()
+}
+
+if ($RequireSignature -and $setupExists) {
+    Assert-TimestampedSignature -File $setupPath -Label $setupName
 }
 
 if (-not (Test-Path -LiteralPath $checksumPath -PathType Leaf)) {

@@ -175,7 +175,13 @@ Get-FileHash .\KINDRED-Setup-0.3.0.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
-O instalador **não é assinado** com certificado Authenticode, então o SmartScreen pode avisar. Confira o hash e a origem do arquivo antes de continuar.
+A partir da próxima versão, cada release também traz um **atestado de proveniência** e um **SBOM** (lista de dependências). Com o [GitHub CLI](https://cli.github.com/), confira que o arquivo saiu deste repositório:
+
+```powershell
+gh attestation verify .\KINDRED-Setup-<versão>.exe -R michaelrobertt/kindred
+```
+
+O instalador ainda **não é assinado** com certificado Authenticode, então o SmartScreen pode avisar. Confira o hash e a origem do arquivo antes de continuar. Detalhes em [docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md).
 
 <a id="como-usar"></a>
 ## 🎮 Como usar
@@ -324,6 +330,7 @@ tests/          testes de integração e fixtures da LCU
 - [SECURITY.md](SECURITY.md) — política de segurança e como reportar.
 - [PRIVACY.md](PRIVACY.md) — dados coletados (e por que não há telemetria).
 - [THREAT_MODEL.md](THREAT_MODEL.md) — ativos, ameaças e mitigações.
+- [docs/SUPPLY_CHAIN.md](docs/SUPPLY_CHAIN.md) — como conferir um download, SBOM e assinatura de código.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — build, testes e contribuição.
 - [CHANGELOG.md](CHANGELOG.md) — histórico de versões.
 

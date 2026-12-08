@@ -6,8 +6,8 @@ on:
       - "v*"
   workflow_dispatch:
 
-permissions:
-  contents: write
+# Every job states the permissions it needs; nothing is granted by default.
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -17,15 +17,29 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  windows-x64:
-    name: Windows x64 release
+  build:
+    name: Windows x64 build, SBOM and attestations
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write # Sigstore certificate for the attestations
+      attestations: write # store the attestations on this repository
+    env:
+      # Optional Authenticode certificate (.pfx, base64) and its password.
+      # When absent the build stays unsigned, exactly as before.
+      KINDRED_SIGN_PFX_BASE64: ${{ secrets.KINDRED_SIGN_PFX_BASE64 }}
+      KINDRED_SIGN_PFX_PASSWORD: ${{ secrets.KINDRED_SIGN_PFX_PASSWORD }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Resolve and validate version
+        id: version
         shell: pwsh
         run: |
           $cargo = Get-Content -LiteralPath Cargo.toml -Raw
@@ -39,52 +53,154 @@ jobs:
               throw "Tag $env:GITHUB_REF_NAME does not match Cargo.toml version $version (expected v$version)"
           }
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Host "KINDRED version: $version"
 
+      # No build cache in the release job: a cache restored from another ref
+      # could feed objects into the shipped binaries.
       - name: Install Rust (MSVC x64)
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           targets: x86_64-pc-windows-msvc
           components: rustfmt, clippy
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
+      - name: Install cargo-cyclonedx
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-cyclonedx@0.5.10
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
 
       - name: Install Tauri CLI
         run: npm ci
 
+      - name: Prepare signing certificate
+        if: env.KINDRED_SIGN_PFX_BASE64 != ''
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "kindred-sign.pfx"
+          [System.IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:KINDRED_SIGN_PFX_BASE64))
+          "KINDRED_SIGN_PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
       - name: Build release artifacts
         shell: pwsh
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-release.ps1 -DistPath dist
+        run: |
+          $buildArgs = @{ DistPath = "dist"; WithSbom = $true }
+          if ($env:KINDRED_SIGN_PFX_PATH) { $buildArgs["Sign"] = $true }
+          & ./scripts/build-release.ps1 @buildArgs
+
+      - name: Remove signing certificate
+        if: always() && env.KINDRED_SIGN_PFX_PATH != ''
+        shell: pwsh
+        run: Remove-Item -LiteralPath $env:KINDRED_SIGN_PFX_PATH -Force -ErrorAction SilentlyContinue
+
+      # Optional free route for open-source projects: SignPath Foundation.
+      # Enabled only when the repository variable SIGNPATH_ORGANIZATION_ID is
+      # set (see docs/SUPPLY_CHAIN.md). The signed files replace the unsigned
+      # ones and the checksums are recomputed before anything is attested.
+      - name: Upload unsigned artifacts for SignPath
+        id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: KINDRED-${{ env.APP_VERSION }}-unsigned
+          path: |
+            dist/KINDRED-*-portable.zip
+            dist/KINDRED-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign with SignPath
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist-signed
+
+      - name: Replace artifacts with SignPath output
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $signed = @(Get-ChildItem -LiteralPath dist-signed -File -Recurse | Where-Object { $_.Name -like "KINDRED-*-portable.zip" -or $_.Name -like "KINDRED-Setup-*.exe" })
+          if ($signed.Count -lt 2) { throw "SignPath returned $($signed.Count) artifact(s); expected the portable zip and the installer." }
+          foreach ($file in $signed) { Copy-Item -LiteralPath $file.FullName -Destination (Join-Path dist $file.Name) -Force }
+          & ./scripts/write-checksums.ps1 -DistPath dist
+          & ./scripts/verify-release.ps1 -DistPath dist -RequireInstaller -RequireSignature
 
       - name: Verify release artifacts
         shell: pwsh
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify-release.ps1 -DistPath dist -RequireInstaller
+        env:
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          $verifyArgs = @{ DistPath = "dist"; RequireInstaller = $true }
+          if ($env:KINDRED_SIGN_PFX_PATH -or $env:SIGNPATH_ORGANIZATION_ID) { $verifyArgs["RequireSignature"] = $true }
+          & ./scripts/verify-release.ps1 @verifyArgs
+
+      # Anyone can check these with: gh attestation verify <file> -R <owner>/<repo>
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/KINDRED-*-portable.zip
+            dist/KINDRED-Setup-*.exe
+
+      - name: Attest SBOM
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: |
+            dist/KINDRED-*-portable.zip
+            dist/KINDRED-Setup-*.exe
+          sbom-path: dist/KINDRED-${{ env.APP_VERSION }}-desktop.cdx.json
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: KINDRED-${{ env.APP_VERSION }}-windows-x64
           path: |
             dist/KINDRED-*-portable.zip
             dist/KINDRED-Setup-*.exe
+            dist/KINDRED-*.cdx.json
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
 
+  publish:
+    name: Publish GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release and upload its files
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: KINDRED-${{ needs.build.outputs.version }}-windows-x64
+          path: dist
+
+      - name: Check checksums before publishing
+        working-directory: dist
+        # The file is written on Windows (CRLF); strip CR so file names match.
+        run: tr -d '\r' < SHA256SUMS.txt | sha256sum --check --strict -
+
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           name: KINDRED ${{ github.ref_name }}
           generate_release_notes: true
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           files: |
             dist/KINDRED-*-portable.zip
             dist/KINDRED-Setup-*.exe
+            dist/KINDRED-*.cdx.json
             dist/SHA256SUMS.txt
